@@ -55,7 +55,8 @@ $zipKinds = @(
     @{ Name = 'More Map Variations'; Pattern = 'map.?variation'; Url = 'https://www.nexusmods.com/eldenringnightreign/mods/578?tab=files' },
     @{ Name = 'Seamless Co-op'; Pattern = 'seamless'; Url = 'https://www.nexusmods.com/eldenringnightreign/mods/3?tab=files' },
     @{ Name = 'Chance Setter'; Pattern = 'chance.?setter'; Url = 'https://www.nexusmods.com/eldenringnightreign/mods/735?tab=files' },
-    @{ Name = 'Armament Scaling'; Pattern = '(^|\s)947\s|armament.?scaling'; Url = 'https://www.nexusmods.com/eldenringnightreign/mods/947?tab=files' }
+    @{ Name = 'Armament Scaling'; Pattern = '(^|\s)947\s|armament.?scaling'; Url = 'https://www.nexusmods.com/eldenringnightreign/mods/947?tab=files' },
+    @{ Name = 'Some PoI Variations'; Pattern = 'poi.?variations.*(mmv|weapon)'; Url = 'https://www.nexusmods.com/eldenringnightreign/mods/809?tab=files' }
 )
 
 $root = ($env:NR_ROOT).TrimEnd('\', '/')
@@ -92,6 +93,7 @@ $scStage = Join-Path $root '_seamless_tmp'
 $csStage = Join-Path $root '_chancesetter_tmp'
 $csIni = Join-Path $root 'ChanceSetter.ini'
 $asStage = Join-Path $root '_armament_tmp'
+$pvStage = Join-Path $root '_poi_tmp'
 $keepOdds = Join-Path $root 'KeepMyOdds.txt'
 $launcherName = 'Launch Nightreign (Modded).bat'
 
@@ -118,7 +120,7 @@ $final = Join-Path $root 'MMV'
 $launchName = 'MMV_Seamless.me3'
 
 function Cleanup {
-    foreach ($p in @($stage, $scStage, $csStage, $asStage)) {
+    foreach ($p in @($stage, $scStage, $csStage, $asStage, $pvStage)) {
         if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Recurse -Force -ErrorAction SilentlyContinue }
     }
 }
@@ -132,7 +134,7 @@ function Fail($msg) {
 
 Write-Host ''
 Write-Host '  NIGHTREIGN MOD SETUP  -  Seamless Co-op + More Map Variations' -ForegroundColor Green
-Write-Host '  Setup version 2026-12-24.3' -ForegroundColor DarkGray
+Write-Host '  Setup version 2026-12-24.4' -ForegroundColor DarkGray
 Write-Host "  Folder: $root" -ForegroundColor DarkGray
 
 try {
@@ -210,6 +212,13 @@ try {
     $csZip = $all | Where-Object { $_.Extension -eq '.zip' -and $_.Name -match 'chance.?setter' } | Sort-Object LastWriteTime -Descending | Select-Object -First 1
     # Optional, per person: Armament Scaling and Information (Nexus mod 947; its download is named "English 947 ...")
     $asZip = $all | Where-Object { $_.Extension -eq '.zip' -and ($_.Name -match '(^|\s)947\s' -or $_.Name -match 'armament.?scaling') } | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+    # Group add-on: Some PoI Variations (Nexus mod 809), the "MMV and Weapons Mod Merge" file only.
+    # It changes game data, so everyone needs the same file. Its zip being here turns it on.
+    $pvAll = @($all | Where-Object { $_.Extension -eq '.zip' -and $_.Name -match 'poi.?variations' })
+    $pvZip = $pvAll | Where-Object { $_.Name -match 'mmv|weapon' } | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+    if ($pvAll.Count -and -not $pvZip) {
+        Say 'Found Some PoI Variations, but not the "MMV and Weapons Mod Merge" file. That one would remove MMV, so it is skipped.' Yellow
+    }
 
     $missing = @()
     if (-not $mmvZip) { $missing += '  - More Map Variations  (nexusmods.com/eldenringnightreign/mods/578)' }
@@ -238,6 +247,26 @@ try {
         Say 'Carrying on without it for now.' DarkGray
     }
     if ($asZip) { Say "Armament info: $($asZip.Name)" }
+    if ($pvZip) {
+        # Belt and braces: the merge's game data is MMV-sized (about 3.3 MB); the standalone one is far smaller
+        $pvReg = $null
+        try {
+            Add-Type -AssemblyName System.IO.Compression.FileSystem
+            $zr = [System.IO.Compression.ZipFile]::OpenRead($pvZip.FullName)
+            $pvReg = $zr.Entries | Where-Object { $_.FullName -match '(^|/)regulation\.bin$' } | Select-Object -First 1
+            $pvRegLen = if ($pvReg) { $pvReg.Length } else { 0 }
+            $zr.Dispose()
+        } catch { $pvRegLen = 0 }
+        if ($pvRegLen -lt 3000000) {
+            Say "Skipping $($pvZip.Name): it is not built on MMV + Weapons, so it would remove MMV." Yellow
+            $pvZip = $null
+        } elseif ($build -ne 'weapons') {
+            Say 'Some PoI Variations needs the MMV + Weapons build. Skipped on plain MMV.' Yellow
+            $pvZip = $null
+        } else {
+            Say "PoI Variations: $($pvZip.Name)"
+        }
+    }
 
     $needBytes = [int64]($mmvZip.Length * 2.5) + 300MB
     $free = $null
@@ -268,7 +297,7 @@ try {
     Step 4 'Extracting More Map Variations (about a minute)'
 
     Cleanup
-    if ($IsWin) { foreach ($z in @($mmvZip, $scZip, $csZip, $asZip)) { if ($z) { Unblock-File -LiteralPath $z.FullName } } }
+    if ($IsWin) { foreach ($z in @($mmvZip, $scZip, $csZip, $asZip, $pvZip)) { if ($z) { Unblock-File -LiteralPath $z.FullName } } }
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     [System.IO.Compression.ZipFile]::ExtractToDirectory($mmvZip.FullName, $stage)
 
@@ -285,7 +314,7 @@ try {
     Say 'OK' Green
 
     # ---- 5. Seamless into mod\SeamlessCoop --------------------------------
-    Step 5 ('Adding Seamless Co-op' + $(if ($csZip) { ', Chance Setter' } else { '' }) + $(if ($asZip) { ', Armament Scaling' } else { '' }))
+    Step 5 ('Adding Seamless Co-op' + $(if ($pvZip) { ', PoI Variations' } else { '' }) + $(if ($csZip) { ', Chance Setter' } else { '' }) + $(if ($asZip) { ', Armament Scaling' } else { '' }))
 
     [System.IO.Compression.ZipFile]::ExtractToDirectory($scZip.FullName, $scStage)
     $dll = Get-ChildItem -LiteralPath $scStage -Recurse -Filter 'nrsc.dll' -File | Select-Object -First 1
@@ -297,6 +326,21 @@ try {
     $scVer = $null
     try { $scVer = (Get-Item -LiteralPath (Join-Path $scTarget 'nrsc.dll')).VersionInfo.FileVersion } catch {}
     Say 'OK' Green
+
+    # ---- 5a. Some PoI Variations over MMV's mod folder (group add-on) -------
+    if ($pvZip) {
+        [System.IO.Compression.ZipFile]::ExtractToDirectory($pvZip.FullName, $pvStage)
+        $pvRoot = Get-ChildItem -LiteralPath $pvStage -Recurse -Filter 'regulation.bin' -File | Select-Object -First 1
+        if (-not $pvRoot) { Fail "No regulation.bin inside the PoI Variations zip. Re-download the 'MMV and Weapons Mod Merge' file from Nexus mod 809." }
+        $pvSrc = $pvRoot.DirectoryName
+        Copy-Item -LiteralPath $pvRoot.FullName -Destination (Join-Path $modDir 'regulation.bin') -Force
+        foreach ($sub in @('event', 'map', 'msg')) {
+            $from = Join-Path $pvSrc $sub
+            if (Test-Path -LiteralPath $from) { Copy-Item -Path $from -Destination $modDir -Recurse -Force }
+        }
+        Get-ChildItem -LiteralPath $modDir -Recurse -Filter 'desktop.ini' -File -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
+        Say 'Some PoI Variations added.' Green
+    }
 
     # ---- 5b. Chance Setter into dll\ChanceSetter (optional) -----------------
     $csHash = $null
@@ -474,7 +518,12 @@ Invoke-Item -LiteralPath (Join-Path $here 'MMV_Seamless.me3')
     Write-Host '  Launching Nightreign from Steam still gives you the normal, unmodded game.' -ForegroundColor DarkGray
     Write-Host ''
     Write-Host '  Paste this in The Terror of Tana so we know we match:' -ForegroundColor Cyan
-    Write-Host "    $mmvLabel $($mmvZip.BaseName)"
+    $dataHash = $null
+    try { $dataHash = (Get-FileHash -LiteralPath (Join-Path (Join-Path $final 'mod') 'regulation.bin') -Algorithm SHA256).Hash.Substring(0, 6).ToLower() } catch {}
+    $mmvLine = $mmvZip.BaseName
+    if ($dataHash) { $mmvLine += "   [game data $dataHash]" }
+    Write-Host "    $mmvLabel $mmvLine"
+    if ($pvZip) { Write-Host "    PoI Variations: $($pvZip.BaseName)" }
     $scLine = $scZip.BaseName
     if ($scVer) { $scLine += "   [nrsc.dll $scVer]" }
     Write-Host "    Seamless:      $scLine"
