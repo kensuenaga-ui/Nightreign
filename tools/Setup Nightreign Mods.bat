@@ -16,10 +16,14 @@ exit /b
 #      Weapons Mod Merge build are here, it asks once; Enter keeps whatever you have now
 #   3. Backs up your Nightreign save into "Save Backups" in this folder
 #   4. Extracts More Map Variations into "MMV" in this folder
-#   5. Puts Seamless Co-op inside MMV's mod folder
+#   5. Puts Seamless Co-op inside MMV's mod folder, plus Chance Setter if its zip is here
+#      (its settings live in ChanceSetter.ini next to this file, so they survive re-runs)
+#      and Armament Scaling and Information if its zip is here (style in ArmamentStyle.txt)
 #   6. Writes the shared launch file MMV_Seamless.me3
 #   7. Copies your normal save to the Seamless save, only if you don't have one
-#   8. Puts a "Nightreign (Modded)" shortcut on your desktop
+#   8. Puts a "Nightreign (Modded)" shortcut on your desktop. It starts a small launcher that
+#      first fetches the group's Chance Setter odds from Ken's GitHub (skipped if
+#      KeepMyOdds.txt is next to this file), then starts the game
 # Running it again with newer zips updates everything in place.
 # ---------------------------------------------------------------------------
 
@@ -31,18 +35,43 @@ function Say($msg, $color = 'Gray') { Write-Host $msg -ForegroundColor $color }
 function Step($n, $msg) { Write-Host ''; Write-Host "[$n/8] $msg" -ForegroundColor Cyan }
 function Ask($msg) {
     Write-Host ''
-    $a = Read-Host "$msg (Y/N)"
+    $a = Read-Host "$msg (y/N)"
     return ($a -match '^\s*y')
 }
 
 $root = ($env:NR_ROOT).TrimEnd('\', '/')
 $stage = Join-Path $root 'MMV_installing'
 $scStage = Join-Path $root '_seamless_tmp'
+$csStage = Join-Path $root '_chancesetter_tmp'
+$csIni = Join-Path $root 'ChanceSetter.ini'
+$asStage = Join-Path $root '_armament_tmp'
+$keepOdds = Join-Path $root 'KeepMyOdds.txt'
+$launcherName = 'Launch Nightreign (Modded).bat'
+
+# Where the group's Chance Setter odds live. Only this one settings file is ever fetched.
+function Get-GroupOdds {
+    $sources = @(
+        @{ Uri = 'https://api.github.com/repos/kensuenaga-ui/Nightreign/contents/tools/ChanceSetter.ini?ref=main'; Headers = @{ Accept = 'application/vnd.github.raw' } },
+        @{ Uri = 'https://raw.githubusercontent.com/kensuenaga-ui/Nightreign/main/tools/ChanceSetter.ini'; Headers = @{} }
+    )
+    if ($env:NR_ODDS_URL) { $sources = @(@{ Uri = $env:NR_ODDS_URL; Headers = @{} }) }
+    foreach ($src in $sources) {
+        try {
+            $r = Invoke-WebRequest -Uri $src.Uri -Headers $src.Headers -UseBasicParsing -TimeoutSec 5
+            $t = $r.Content
+            if ($t -is [byte[]]) { $t = [System.Text.Encoding]::UTF8.GetString($t) }
+            if ($t -match '(?m)^\s*configVersion\s*=' -and $t -match '\[nightlordChances\]') { return $t }
+        } catch {}
+    }
+    return $null
+}
+$asStyleFile = Join-Path $root 'ArmamentStyle.txt'
+$asStyles = @('letters_numbers_long', 'letters_numbers_short', 'letters_long', 'letters_short', 'numbers_long', 'numbers_short')
 $final = Join-Path $root 'MMV'
 $launchName = 'MMV_Seamless.me3'
 
 function Cleanup {
-    foreach ($p in @($stage, $scStage)) {
+    foreach ($p in @($stage, $scStage, $csStage, $asStage)) {
         if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Recurse -Force -ErrorAction SilentlyContinue }
     }
 }
@@ -56,7 +85,7 @@ function Fail($msg) {
 
 Write-Host ''
 Write-Host '  NIGHTREIGN MOD SETUP  -  Seamless Co-op + More Map Variations' -ForegroundColor Green
-Write-Host '  Setup version 2026-10-25' -ForegroundColor DarkGray
+Write-Host '  Setup version 2026-12-24' -ForegroundColor DarkGray
 Write-Host "  Folder: $root" -ForegroundColor DarkGray
 
 try {
@@ -113,6 +142,10 @@ try {
         $mmvZip = if ($mmvPlain) { $mmvPlain } else { $mmvMerge }
     }
     $scZip = $all | Where-Object { $_.Extension -eq '.zip' -and $_.Name -match 'seamless' } | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+    # Optional add-on: Chance Setter for Deep of Night. Its zip being here turns it on.
+    $csZip = $all | Where-Object { $_.Extension -eq '.zip' -and $_.Name -match 'chance.?setter' } | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+    # Optional, per person: Armament Scaling and Information (Nexus mod 947; its download is named "English 947 ...")
+    $asZip = $all | Where-Object { $_.Extension -eq '.zip' -and ($_.Name -match '(^|\s)947\s' -or $_.Name -match 'armament.?scaling') } | Sort-Object LastWriteTime -Descending | Select-Object -First 1
 
     $missing = @()
     if (-not $mmvZip) { $missing += '  - More Map Variations  (nexusmods.com/eldenringnightreign/mods/578)' }
@@ -127,6 +160,8 @@ try {
     $mmvLabel = if ($build -eq 'weapons') { 'MMV + Weapons:' } else { 'MMV:          ' }
     Say "$mmvLabel $($mmvZip.Name)"
     Say "Seamless:      $($scZip.Name)"
+    if ($csZip) { Say "Chance Setter: $($csZip.Name)" }
+    if ($asZip) { Say "Armament info: $($asZip.Name)" }
 
     $needBytes = [int64]($mmvZip.Length * 2.5) + 300MB
     $free = $null
@@ -157,7 +192,7 @@ try {
     Step 4 'Extracting More Map Variations (about a minute)'
 
     Cleanup
-    if ($IsWin) { Unblock-File -LiteralPath $mmvZip.FullName; Unblock-File -LiteralPath $scZip.FullName }
+    if ($IsWin) { foreach ($z in @($mmvZip, $scZip, $csZip, $asZip)) { if ($z) { Unblock-File -LiteralPath $z.FullName } } }
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     [System.IO.Compression.ZipFile]::ExtractToDirectory($mmvZip.FullName, $stage)
 
@@ -174,7 +209,7 @@ try {
     Say 'OK' Green
 
     # ---- 5. Seamless into mod\SeamlessCoop --------------------------------
-    Step 5 'Adding Seamless Co-op'
+    Step 5 ('Adding Seamless Co-op' + $(if ($csZip) { ', Chance Setter' } else { '' }) + $(if ($asZip) { ', Armament Scaling' } else { '' }))
 
     [System.IO.Compression.ZipFile]::ExtractToDirectory($scZip.FullName, $scStage)
     $dll = Get-ChildItem -LiteralPath $scStage -Recurse -Filter 'nrsc.dll' -File | Select-Object -First 1
@@ -186,6 +221,74 @@ try {
     $scVer = $null
     try { $scVer = (Get-Item -LiteralPath (Join-Path $scTarget 'nrsc.dll')).VersionInfo.FileVersion } catch {}
     Say 'OK' Green
+
+    # ---- 5b. Chance Setter into dll\ChanceSetter (optional) -----------------
+    $csHash = $null
+    if ($csZip) {
+        [System.IO.Compression.ZipFile]::ExtractToDirectory($csZip.FullName, $csStage)
+        $csDll = Get-ChildItem -LiteralPath $csStage -Recurse -Filter 'ChanceSetter.dll' -File | Select-Object -First 1
+        if (-not $csDll) { Fail "No ChanceSetter.dll inside the Chance Setter zip. Download the 'For use with Other Me3 Mods' file from Nexus mod 735." }
+        $csTarget = Join-Path (Join-Path $mmvDir 'dll') 'ChanceSetter'
+        New-Item -ItemType Directory -Force -Path $csTarget | Out-Null
+        Copy-Item -Path (Join-Path $csDll.DirectoryName '*') -Destination $csTarget -Recurse -Force
+        $zipIni = Join-Path $csTarget 'ChanceSetter.ini'
+        # The group's odds from Ken's GitHub win, unless KeepMyOdds.txt is here
+        $groupOdds = $null
+        if (-not (Test-Path -LiteralPath $keepOdds)) { $groupOdds = Get-GroupOdds }
+        if ($groupOdds) {
+            [System.IO.File]::WriteAllText($csIni, $groupOdds, (New-Object System.Text.UTF8Encoding($false)))
+            Say "Chance Setter added, using the group's odds from Ken's GitHub." Green
+        } elseif (Test-Path -LiteralPath $keepOdds) {
+            Say 'KeepMyOdds.txt is here, so your own ChanceSetter.ini is used and never replaced.' Yellow
+        }
+        if ($groupOdds) {
+            # already written above
+        } elseif (-not (Test-Path -LiteralPath $csIni)) {
+            if (-not (Test-Path -LiteralPath $zipIni)) { Fail 'No ChanceSetter.ini inside the Chance Setter zip. Re-download it from Nexus mod 735.' }
+            Copy-Item -LiteralPath $zipIni -Destination $csIni
+            Say 'Chance Setter added. Its settings are in ChanceSetter.ini next to Setup.' Green
+        } else {
+            $verOf = { param($f) $m = Select-String -LiteralPath $f -Pattern '^\s*configVersion\s*=\s*(\d+)' | Select-Object -First 1; if ($m) { [int]$m.Matches[0].Groups[1].Value } else { 0 } }
+            if ((Test-Path -LiteralPath $zipIni) -and ((& $verOf $zipIni) -gt (& $verOf $csIni))) {
+                Say 'This Chance Setter version has new settings your ChanceSetter.ini does not have.' Yellow
+                Say 'Rename your ChanceSetter.ini, run Setup again for a fresh one, then copy your changes across.' Yellow
+            }
+            Say 'Chance Setter added, using your ChanceSetter.ini.' Green
+        }
+        Copy-Item -LiteralPath $csIni -Destination $zipIni -Force
+        if (-not (Select-String -LiteralPath $csIni -Pattern '^\s*autoExtension\s*=\s*\.?co2\s*$' -Quiet) -and
+            -not (Select-String -LiteralPath $csIni -Pattern '^\s*path\s*=\s*(?!auto\s*$)\S' -Quiet)) {
+            Say 'Warning: ChanceSetter.ini should say autoExtension = .co2 to read your Seamless save.' Yellow
+        }
+        try { $csHash = (Get-FileHash -LiteralPath $csIni -Algorithm SHA256).Hash.Substring(0, 6).ToLower() } catch {}
+    }
+
+    # ---- 5c. Armament Scaling and Information (optional, per person) --------
+    $asStyle = $null
+    if ($asZip) {
+        if (-not (Test-Path -LiteralPath $asStyleFile)) {
+            $styleText = @(
+                '# Pick how weapon scaling is shown. Keep ONE style on the first line that does not start with #.',
+                ('# Options: ' + ($asStyles -join ', ')),
+                $asStyles[0]
+            ) -join "`r`n"
+            [System.IO.File]::WriteAllText($asStyleFile, $styleText)
+        }
+        $asStyle = (Get-Content -LiteralPath $asStyleFile | Where-Object { $_.Trim() -and -not $_.Trim().StartsWith('#') } | Select-Object -First 1)
+        if ($asStyle) { $asStyle = $asStyle.Trim() }
+        if ($asStyles -notcontains $asStyle) {
+            Say "ArmamentStyle.txt says '$asStyle', which isn't one of the styles. Using $($asStyles[0])." Yellow
+            $asStyle = $asStyles[0]
+        }
+        [System.IO.Compression.ZipFile]::ExtractToDirectory($asZip.FullName, $asStage)
+        $asDir = Get-ChildItem -LiteralPath $asStage -Recurse -Directory -Filter $asStyle | Select-Object -First 1
+        if (-not $asDir -or -not (Test-Path -LiteralPath (Join-Path $asDir.FullName 'msg'))) {
+            Fail "Couldn't find the '$asStyle' style inside the Armament Scaling zip. Re-download it from Nexus mod 947."
+        }
+        # Its weapon text replaces MMV's own; tested OK with the MMV + Weapons build
+        Copy-Item -Path (Join-Path $asDir.FullName '*') -Destination $modDir -Recurse -Force
+        Say "Armament Scaling added ($asStyle). Change the style in ArmamentStyle.txt." Green
+    }
 
     # ---- 6. Launch file ----------------------------------------------------
     Step 6 'Writing the shared launch file'
@@ -205,8 +308,47 @@ path = 'mod'
 path = 'mod/SeamlessCoop/nrsc.dll'
 load_early = true
 '@
+    if ($csZip) {
+        $toml += @'
+
+
+[[natives]]
+path = 'dll/ChanceSetter/ChanceSetter.dll'
+load_early = true
+'@
+    }
     [System.IO.File]::WriteAllText((Join-Path $mmvDir $launchName), ($toml -replace "`r?`n", "`r`n"), (New-Object System.Text.UTF8Encoding($false)))
     [System.IO.File]::WriteAllText((Join-Path $mmvDir 'installed_build.txt'), $build)
+
+    # The launcher the desktop shortcut runs: sync the group's odds, then start the game
+    $launcher = @'
+<# : Nightreign (Modded) launcher, written by Setup. Re-run Setup to rebuild it.
+@echo off
+set "NR_SELF=%~f0"
+powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -Command "iex (Get-Content -LiteralPath $env:NR_SELF -Raw)"
+exit /b
+#>
+$here = Split-Path -Parent $env:NR_SELF
+$root = Split-Path -Parent $here
+$log = Join-Path $here 'launcher.log'
+function Log($m) { try { Add-Content -LiteralPath $log -Value ("{0:yyyy-MM-dd HH:mm:ss}  {1}" -f (Get-Date), $m) } catch {} }
+$csDir = Join-Path (Join-Path $here 'dll') 'ChanceSetter'
+if ((Test-Path -LiteralPath $csDir) -and -not (Test-Path -LiteralPath (Join-Path $root 'KeepMyOdds.txt'))) {
+    $odds = Get-GroupOdds
+    if ($odds) {
+        $enc = New-Object System.Text.UTF8Encoding($false)
+        foreach ($dest in @((Join-Path $csDir 'ChanceSetter.ini'), (Join-Path $root 'ChanceSetter.ini'))) {
+            try { $tmp = "$dest.new"; [System.IO.File]::WriteAllText($tmp, $odds, $enc); Move-Item -LiteralPath $tmp -Destination $dest -Force } catch { Log "Could not write $dest" }
+        }
+        Log 'Odds synced from GitHub'
+    } else { Log 'GitHub not reachable or no group odds yet - kept the last odds' }
+}
+Log 'Starting game'
+Invoke-Item -LiteralPath (Join-Path $here 'MMV_Seamless.me3')
+'@
+    $fnText = ${function:Get-GroupOdds}.ToString()
+    $launcher = $launcher.Replace("`$log = Join-Path", "function Get-GroupOdds {$fnText}`n`$log = Join-Path")
+    [System.IO.File]::WriteAllText((Join-Path $mmvDir $launcherName), ($launcher -replace "`r?`n", "`r`n"), (New-Object System.Text.UTF8Encoding($false)))
 
     # swap the new install into place, only now that everything above worked
     if (Test-Path -LiteralPath $final) { Remove-Item -LiteralPath $final -Recurse -Force }
@@ -240,8 +382,9 @@ load_early = true
         $desk = [Environment]::GetFolderPath('Desktop')
         $ws = New-Object -ComObject WScript.Shell
         $lnk = $ws.CreateShortcut((Join-Path $desk 'Nightreign (Modded).lnk'))
-        $lnk.TargetPath = $launch
+        $lnk.TargetPath = Join-Path $final $launcherName
         $lnk.WorkingDirectory = $final
+        $lnk.WindowStyle = 7
         $lnk.Description = 'Nightreign with Seamless Co-op + More Map Variations'
         $lnk.Save()
         Say 'OK: "Nightreign (Modded)" is on your desktop.' Green
@@ -259,6 +402,15 @@ load_early = true
     $scLine = $scZip.BaseName
     if ($scVer) { $scLine += "   [nrsc.dll $scVer]" }
     Write-Host "    Seamless:      $scLine"
+    if ($csZip) {
+        $csLine = $csZip.BaseName
+        if ($csHash) { $csLine += "   [settings $csHash]" }
+        Write-Host "    Chance Setter: $csLine"
+    }
+    if ($asZip) {
+        Write-Host ''
+        Write-Host "  Just for you (doesn't need to match): Armament Scaling, $asStyle style" -ForegroundColor DarkGray
+    }
     Write-Host ''
     Write-Host '  Keep the .zip files in this folder. Setup needs them if you ever run it again.' -ForegroundColor DarkGray
 }

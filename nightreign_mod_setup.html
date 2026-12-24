@@ -125,9 +125,9 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--seam);font-fa
 <body>
 <div class="wrap">
 <header class="top">
-  <div class="eyebrow">NTRN:REF · For Ken, Pete, Dax &amp; Felix · Updated 25 Oct 2026</div>
+  <div class="eyebrow">NTRN:REF · For Ken, Pete, Dax &amp; Felix · Updated 24 Dec 2026</div>
   <h1>Nightreign <span>Mod Setup</span></h1>
-  <p class="lede">Seamless Co-op plus More Map Variations. Same Nightfarers, same relics, a much bigger pool of things that want you dead. Set it up once with one script, then <b>every session is one double-click</b>. Your normal game stays untouched: launch from Steam like always and you're playing vanilla.</p>
+  <p class="lede">Seamless Co-op plus More Map Variations, with our own Deep of Night odds. Same Nightfarers, same relics, a much bigger pool of things that want you dead. Set it up once with one script, then <b>every session is one double-click</b>. Your normal game stays untouched: launch from Steam like always and you're playing vanilla.</p>
   <div class="facts-strip">
     <span><b>~10 min</b> setup</span>
     <span><b>~4 GB</b> download</span>
@@ -141,6 +141,7 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--seam);font-fa
   <button data-target="setup">Setup</button>
   <button data-target="session">Each session</button>
   <button data-target="weapons">Weapons upgrade</button>
+  <button data-target="odds">Deep of Night odds</button>
   <button data-target="trouble">Troubleshooting</button>
   <button data-target="extras">Optional extras</button>
   <button data-target="sources">Sources</button>
@@ -180,18 +181,19 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--seam);font-fa
   <div class="step">
     <div class="num">2</div>
     <div>
-      <h3>Make a folder and fill it with three files</h3>
-      <p>Make a folder at <code>\games\nightreign-mods</code> on whichever drive has about 12 GB free, for example <code>E:\games\nightreign-mods</code>. Not inside the Steam game folder, and not inside OneDrive. Then put these three files in it:</p>
+      <h3>Make a folder and fill it with four files</h3>
+      <p>Make a folder at <code>\games\nightreign-mods</code> on whichever drive has about 12 GB free, for example <code>E:\games\nightreign-mods</code>. Not inside the Steam game folder, and not inside OneDrive. Then put these four files in it:</p>
       <div class="tbl"><table>
         <thead><tr><th>File</th><th>Where from</th><th>Our version</th></tr></thead>
         <tbody>
           <tr><td>More Map Variations <code>.zip</code></td><td><a href="https://www.nexusmods.com/eldenringnightreign/mods/578?tab=files" target="_blank" rel="noopener">Nexus 578</a>, the <b>Main file</b></td><td class="ver">2.1.8.3</td></tr>
           <tr><td>Seamless Co-op <code>.zip</code></td><td><a href="https://www.nexusmods.com/eldenringnightreign/mods/3" target="_blank" rel="noopener">Nexus 3</a></td><td class="ver">1.1.3</td></tr>
+          <tr><td>Chance Setter for Deep of Night <code>.zip</code></td><td><a href="https://www.nexusmods.com/eldenringnightreign/mods/735?tab=files" target="_blank" rel="noopener">Nexus 735</a>, the <b>“For use with Other Me3 Mods”</b> file</td><td class="ver">1.1</td></tr>
           <tr><td><code>Setup Nightreign Mods.bat</code></td><td><a href="https://github.com/kensuenaga-ui/Nightreign/blob/main/tools/Setup%20Nightreign%20Mods.bat" target="_blank" rel="noopener">Ken's GitHub</a></td><td class="ver">—</td></tr>
         </tbody>
       </table></div>
       <p><b>Getting the script:</b> on its GitHub page, click the download icon at the top right of the file view. Don't copy the text or use “Save as” on a raw link, because Windows can quietly save it as <code>.txt</code>.</p>
-      <p><b>How to check you got the right one:</b> the version is in the filename. On MMV's Files tab, grab the <b>Main file</b> (about 4 GB). Its name looks like <code>More Map Variations 578 2.1.8.3 2026-08-26T22-19Z ….zip</code>. Leave the Weapons Mod Merge under Optional files alone for now; see <a href="javascript:void(0)" data-target="weapons">Weapons upgrade</a>. The Seamless one should have <code>1.1.3</code> in its name the same way.</p>
+      <p><b>How to check you got the right one:</b> the version is in the filename. On MMV's Files tab, grab the <b>Main file</b> (about 4 GB). Its name looks like <code>More Map Variations 578 2.1.8.3 2026-08-26T22-19Z ….zip</code>. Leave the Weapons Mod Merge under Optional files alone for now; see <a href="javascript:void(0)" data-target="weapons">Weapons upgrade</a>. The Seamless one should have <code>1.1.3</code> in its name the same way, and Chance Setter's starts with <code>Chance Setter (For use with Other Me3 Mods) 735 1.1</code>.</p>
       <p class="muted">Nexus needs a free account. Don't unzip anything; the script does that. If we ever move to newer versions, Ken says so in The Terror of Tana.</p>
       <div class="note warn"><b class="tag">Heads-up</b>The MMV team no longer officially supports Seamless. They've moved to their own Server Redirector. Seamless is what we use and it works for us, but don't take bug reports to the MMV team while running it.</div>
     </div>
@@ -207,9 +209,10 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--seam);font-fa
         <li>unpacks both mods and puts Seamless where MMV expects it</li>
         <li>writes our shared launch file, the one that skips MMV's Server Redirector (loading that alongside Seamless crashes the game)</li>
         <li>copies your relics and unlocks into the Seamless save, unless you already have one</li>
-        <li>puts a <b>Nightreign (Modded)</b> shortcut on your desktop</li>
+        <li>adds Chance Setter and our group's <a href="javascript:void(0)" data-target="odds">Deep of Night odds</a></li>
+        <li>puts a <b>Nightreign (Modded)</b> shortcut on your desktop. Before each launch it fetches the group's latest odds from Ken's GitHub, so nobody has to update anything when the odds change.</li>
       </ul>
-      <p>At the end it prints two version lines. <b>Paste them in The Terror of Tana</b> on LINE so we can see we match.</p>
+      <p>At the end it prints three version lines. <b>Paste them in The Terror of Tana</b> on LINE so we can see we match.</p>
       <div class="note warn"><b class="tag">Windows warning</b>If Windows says “Windows protected your PC”, click <b>More info → Run anyway</b>. It does that for any script that came from the internet. The file is plain text, and you can open it in Notepad to read every line.</div>
     </div>
   </div>
@@ -251,7 +254,7 @@ path = 'mod/SeamlessCoop/nrsc.dll'
 load_early = true</pre><button data-copy="c-me3">Copy</button></div>
       <p>To carry your progress over, close the game and run this in PowerShell. It only copies; it never overwrites an existing Seamless save.</p>
       <div class="code"><div class="lbl">PowerShell</div><pre id="c-co2">Get-ChildItem "$env:APPDATA\Nightreign" -Directory | ForEach-Object { $s = Join-Path $_.FullName 'NR0000.sl2'; $c = Join-Path $_.FullName 'NR0000.co2'; if ((Test-Path $s) -and -not (Test-Path $c)) { Copy-Item $s $c; "Copied: $c" } }</pre><button data-copy="c-co2">Copy</button></div>
-      <p class="muted">Then launch with <code>MMV_Seamless.me3</code>, never MMV's own <code>.me3</code>.</p>
+      <p class="muted">Then launch with <code>MMV_Seamless.me3</code>, never MMV's own <code>.me3</code>. Chance Setter and the odds sync are Setup-only; by hand you'd also unzip Chance Setter into MMV's folder and add its <code>dll/ChanceSetter/ChanceSetter.dll</code> to the launch file with <code>load_early = true</code>.</p>
     </div>
   </details>
 </section>
@@ -266,6 +269,9 @@ load_early = true</pre><button data-copy="c-me3">Copy</button></div>
   <h3>When Ken says “update”</h3>
   <p>Download the new zip(s) into the same folder and double-click Setup again. It replaces the old install, keeps your Seamless save, and makes a fresh save backup first. It uses the newest zip of each. <b>Keep your zips in the folder</b>: Setup needs them whenever it runs, and it never switches between plain MMV and Weapons without asking.</p>
 
+  <h3>When Ken changes the odds</h3>
+  <p>Nothing to do. Your next launch from the shortcut picks them up. The settings code on your Chance Setter line changes to match.</p>
+
   <p class="muted">Running Setup again with the same zips is always safe. It reinstalls the same version, makes a fresh save backup, never overwrites your Seamless save, and rebuilds the shortcut. Use it as the fix-everything button.</p>
 </section>
 
@@ -274,7 +280,7 @@ load_early = true</pre><button data-copy="c-me3">Copy</button></div>
   <p>The MMV team publishes an official <b>More Map Variations and Weapons Mod Merge</b> build. It's MMV plus TerraMag's Dark Souls 3 and Shadow of the Erdtree weapons and talismans. TerraMag is on the MMV team, and it's the only add-on they support. We're staying on plain MMV for now, and we'll switch together if we decide to.</p>
   <div class="note"><b class="tag">Safe to pre-download</b>Having the Weapons zip in your folder changes nothing by itself. When Setup finds both zips, it asks before switching, and pressing Enter keeps whatever you're on.</div>
   <h3>Switching (everyone at once)</h3>
-  <div class="note warn"><b class="tag">New Setup needed</b>Switching only works with the Setup from 25 Oct or later. Older copies can't ask, and they don't know which build you're on. Download Setup again from <a href="https://github.com/kensuenaga-ui/Nightreign/blob/main/tools/Setup%20Nightreign%20Mods.bat" target="_blank" rel="noopener">Ken's GitHub</a> and replace the one in your mods folder. The new one shows <code>Setup version 2026-10-25</code> under its title when it runs.</div>
+  <div class="note warn"><b class="tag">New Setup needed</b>Switching only works with the Setup from 25 Oct or later (the current one is 24 Dec). Older copies can't ask, and they don't know which build you're on. Download Setup again from <a href="https://github.com/kensuenaga-ui/Nightreign/blob/main/tools/Setup%20Nightreign%20Mods.bat" target="_blank" rel="noopener">Ken's GitHub</a> and replace the one in your mods folder. The new one shows <code>Setup version 2026-10-25</code> under its title when it runs.</div>
   <ol>
     <li>Close the game and download <b>More Map Variations and Weapons Mod Merge</b> into your mods folder. It's on <a href="https://www.nexusmods.com/eldenringnightreign/mods/578?tab=files" target="_blank" rel="noopener">MMV's Files tab on Nexus</a>, under <b>Optional files</b> (version 2.1.8.3, about 4 GB). Leave the plain MMV zip and the Seamless zip where they are. If you deleted them after your first setup, download them again too: Setup needs all three.</li>
     <li>Double-click Setup. When it asks <i>“Switch to MMV + Weapons?”</i>, press <b>Y</b>.</li>
@@ -283,6 +289,24 @@ load_early = true</pre><button data-copy="c-me3">Copy</button></div>
   <h3>Switching back</h3>
   <p>Double-click Setup and press <b>Y</b> at <i>“Switch BACK to plain MMV?”</i>. Your Seamless save carries over both ways. Weapons only exist during a run, so nothing gets stuck in the save.</p>
   <p class="muted">Heads-up: on 16 Oct the weapons mod fixed a bug where players could die endlessly in multiplayer. The merge build is from 27 Aug and may not include that fix yet.</p>
+</section>
+
+<section id="odds">
+  <h2><small>Chance Setter · Nexus 735</small>Deep of Night odds</h2>
+  <p>Chance Setter sets the odds of which Nightlord, Everdark and map you roll in Deep of Night. It works on top of MMV with no merging, and it never edits your save; it only reads your match history. Normal expeditions are untouched.</p>
+  <div class="tbl"><table style="min-width:0">
+    <thead><tr><th>Setting</th><th>Our baseline (every depth)</th></tr></thead>
+    <tbody>
+      <tr><td>Nightlords</td><td>Straghess, Fulghor, Libra 15 · Gladius, Gnoster 11 · Adel, Heolstor 10 · Harmonia 7 · Maris, Caligo 3</td></tr>
+      <tr><td>Everdark</td><td>60% for all eight that have one</td></tr>
+      <tr><td>Maps</td><td>Great Hollow 30 · Shrouded City 19 · Standard, Crater, Rotted Woods 14 · Mountaintop 9</td></tr>
+      <tr><td>Kept at author defaults</td><td>Mystery Nightlord and missing map info (10% each from depth 3); no repeat of the Nightlord you last reached; drought protection after 3 Standard maps</td></tr>
+    </tbody>
+  </table></div>
+  <p class="muted">Raids and special events come with the map pattern, so the Shifting Earth-heavy map odds and the Gladius/Gnoster nudge give us more of them. They can't be targeted directly.</p>
+  <h3>How the odds stay in sync</h3>
+  <p>The group file lives on <a href="https://github.com/kensuenaga-ui/Nightreign/blob/main/tools/ChanceSetter.ini" target="_blank" rel="noopener">Ken's GitHub</a>. The desktop shortcut pulls it before every launch (5 seconds at most; offline, it keeps your last copy). The Chance Setter line Setup prints ends with a settings code, like <code>[settings fed7cd]</code>. Same code means same odds. GitHub can take a few minutes to serve a change, so Ken pushes changes before the session, not mid-lobby.</p>
+  <div class="note"><b class="tag">Experimenting</b>Want to try your own odds solo? Put an empty file called <code>KeepMyOdds.txt</code> next to Setup, edit <code>ChanceSetter.ini</code> there, and run Setup. Delete <code>KeepMyOdds.txt</code> to go back to the group odds.</div>
 </section>
 
 <section id="trouble">
@@ -298,6 +322,8 @@ load_early = true</pre><button data-copy="c-me3">Copy</button></div>
     <div><span class="sym">Seamless loads but never connects</span><span>Update me3 (it needs v0.6.0 or newer). Last resort: change <code>start_online</code> to <code>true</code>.</span></div>
     <div><span class="sym">Random crashes</span><span>Folder is inside OneDrive, or the Server Redirector got loaded. Move the whole folder somewhere else and run Setup again.</span></div>
     <div><span class="sym">My relics are gone</span><span>You're on an empty Seamless save. Delete <code>NR0000.co2</code> from <code>%APPDATA%\Nightreign\&lt;your Steam ID&gt;</code> (or move it out), then run Setup again to copy your normal save across.</span></div>
+    <div><span class="sym">Settings codes don't match</span><span>Close the game and relaunch from the shortcut, which pulls the group odds. Still different? Check for a <code>KeepMyOdds.txt</code> next to Setup, then run Setup again.</span></div>
+    <div><span class="sym">Is Chance Setter even working?</span><span>Open the newest log in <code>MMV\dll\logs</code> after a Deep of Night roll. “Nightlord patch succeeded” and “Map patch succeeded” mean it did its job.</span></div>
     <div><span class="sym">Everdark bosses missing</span><span>Seamless pulls the Everdark rotation from GitHub. Check that GitHub isn't blocked on your network.</span></div>
   </div>
   <p class="muted">Still stuck? The MMV team doesn't answer in Nexus comments. They answer in their Discord, linked on the mod page.</p>
@@ -305,7 +331,14 @@ load_early = true</pre><button data-copy="c-me3">Copy</button></div>
 
 <section id="extras">
   <h2><small>Your machine, your call</small>Optional extras</h2>
-  <p>None of these change balance, and none of them have to match across the group. Get the main setup running first, then add one at a time and test it solo. Running Setup again replaces the MMV folder and the launch file, so re-add extras after every update.</p>
+  <p>None of these change balance, and none of them have to match across the group.</p>
+
+  <div class="extra">
+    <h3>Weapon scaling on screen</h3>
+    <p><a href="https://www.nexusmods.com/eldenringnightreign/mods/947?tab=files" target="_blank" rel="noopener">Armament Scaling and Information (Nexus 947)</a> shows each weapon's scaling under its name and shield defense values. Setup handles it: download the <b>English</b> file into your mods folder and run Setup. Tested with the MMV + Weapons build. Pick a style (letters, numbers or both; long or short) in <code>ArmamentStyle.txt</code> next to Setup, then run Setup again.</p>
+  </div>
+
+  <p class="muted">The two below aren't handled by Setup. Add one at a time and test it solo. Running Setup again replaces the MMV folder and the launch file, so re-add them after every update.</p>
 
   <div class="extra">
     <h3>Unlock the 60 fps cap</h3>
@@ -329,6 +362,8 @@ path = 'mod/UnlockTheFps/UnlockTheFps.dll'</pre><button data-copy="c-fps">Copy</
     <li><a href="https://www.nexusmods.com/eldenringnightreign/mods/3" target="_blank" rel="noopener">Seamless Co-op for Nightreign</a> (Yui): Steam requirement, separate save, Everdark via GitHub, version matching</li>
     <li><a href="https://github.com/eepycloud/More-Map-Variations-MMV-Seamless-Coop" target="_blank" rel="noopener">eepycloud/MMV-Seamless-Coop</a>: tested version pair, launch file, folder layout, error fixes <span class="chip c">Community</span></li>
     <li><a href="https://github.com/garyttierney/me3/releases" target="_blank" rel="noopener">ModEngine 3 releases</a></li>
+    <li><a href="https://www.nexusmods.com/eldenringnightreign/mods/735" target="_blank" rel="noopener">Chance Setter for Deep of Night</a>: how it adjusts odds without merging, save handling, settings</li>
+    <li><a href="https://www.nexusmods.com/eldenringnightreign/mods/947" target="_blank" rel="noopener">Armament Scaling and Information</a> · <a href="https://nightreign-seed-finder.com/event-hunting" target="_blank" rel="noopener">Seed Finder event table</a>: which Nightlord and map combos carry each special event</li>
     <li><a href="https://www.nexusmods.com/eldenringnightreign/mods/25" target="_blank" rel="noopener">UnlockTheFps</a> · <a href="https://www.nexusmods.com/eldenringnightreign/mods/35" target="_blank" rel="noopener">Ultrawide fix</a></li>
   </ol>
 </section>
