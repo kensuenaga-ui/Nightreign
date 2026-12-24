@@ -59,10 +59,16 @@ $zipKinds = @(
 )
 
 $root = ($env:NR_ROOT).TrimEnd('\', '/')
+$launchedFrom = $root
+function Test-ModsHome($dir) {
+    $z = @(Get-ChildItem -LiteralPath $dir -File -Filter '*.zip' -ErrorAction SilentlyContinue | ForEach-Object Name)
+    return [bool](($z -match 'map.?variation') -and ($z -match 'seamless'))
+}
 
-# Opened from the wrong place, e.g. straight from the browser's Downloads? Find the real
-# mods folder through the desktop shortcut, put this Setup there and carry on there.
-if (-not @(Get-ChildItem -LiteralPath $root -File -Filter '*.zip' | Where-Object { $_.Name -match 'map.?variation' }).Count) {
+# Opened from the wrong place, e.g. straight from the browser's Downloads (which may also
+# hold some mod zips)? Find the real mods folder through the desktop shortcut, put this
+# Setup there and carry on there.
+if (-not (Test-ModsHome $root)) {
     try {
         $lnkTarget = $env:NR_TEST_LNK_TARGET
         if (-not $lnkTarget -and $IsWin) {
@@ -71,8 +77,7 @@ if (-not @(Get-ChildItem -LiteralPath $root -File -Filter '*.zip' | Where-Object
         }
         if ($lnkTarget) {
             $modsHome = Split-Path -Parent (Split-Path -Parent $lnkTarget)
-            if ($modsHome -and ($modsHome -ne $root) -and (Test-Path -LiteralPath $modsHome) -and
-                @(Get-ChildItem -LiteralPath $modsHome -File -Filter '*.zip' | Where-Object { $_.Name -match 'map.?variation' }).Count) {
+            if ($modsHome -and ($modsHome -ne $root) -and (Test-Path -LiteralPath $modsHome) -and (Test-ModsHome $modsHome)) {
                 Copy-Item -LiteralPath $env:NR_SELF -Destination (Join-Path $modsHome 'Setup Nightreign Mods.bat') -Force
                 Write-Host ''
                 Write-Host "  Found your mods folder: $modsHome" -ForegroundColor Cyan
@@ -127,7 +132,7 @@ function Fail($msg) {
 
 Write-Host ''
 Write-Host '  NIGHTREIGN MOD SETUP  -  Seamless Co-op + More Map Variations' -ForegroundColor Green
-Write-Host '  Setup version 2026-12-24.2' -ForegroundColor DarkGray
+Write-Host '  Setup version 2026-12-24.3' -ForegroundColor DarkGray
 Write-Host "  Folder: $root" -ForegroundColor DarkGray
 
 try {
@@ -159,14 +164,16 @@ try {
     # ---- 2. Find the downloads ---------------------------------------------
     Step 2 'Looking for the two mod downloads in this folder'
 
-    # Zips saved to Downloads by mistake: offer to move them here
-    $dl = Get-DownloadsFolder
-    if ($dl -and ((Resolve-Path -LiteralPath $dl).Path.TrimEnd('\', '/') -ne $root)) {
+    # Zips saved to Downloads (or wherever this Setup was opened from): offer to move them here
+    foreach ($dl in @($launchedFrom, (Get-DownloadsFolder)) | Where-Object { $_ } | ForEach-Object { (Resolve-Path -LiteralPath $_).Path.TrimEnd('\', '/') } | Select-Object -Unique) {
+        if ($dl -eq $root) { continue }
         $strays = @(Get-ChildItem -LiteralPath $dl -File -Filter '*.zip' -ErrorAction SilentlyContinue | Where-Object {
-            $n = $_.Name; ($zipKinds | Where-Object { $n -match $_.Pattern }) -and -not (Test-Path -LiteralPath (Join-Path $root $n))
+            # Only kinds this folder doesn't have yet, so a second copy of MMV never comes over
+            $n = $_.Name; $kind = $zipKinds | Where-Object { $n -match $_.Pattern } | Select-Object -First 1
+            $kind -and -not @(Get-ChildItem -LiteralPath $root -File -Filter '*.zip' | Where-Object { $_.Name -match $kind.Pattern }).Count
         })
         if ($strays.Count) {
-            Say "Found mod downloads in your Downloads folder ($dl):" Yellow
+            Say "Found mod downloads in $($dl):" Yellow
             $strays | ForEach-Object { Say "  $($_.Name)" Yellow }
             if (AskYes 'Move them into this folder?') {
                 foreach ($z in $strays) { Move-Item -LiteralPath $z.FullName -Destination $root; Say "Moved: $($z.Name)" Green }
