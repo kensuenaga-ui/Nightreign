@@ -29,6 +29,7 @@ exit /b
 
 $ErrorActionPreference = 'Stop'
 $IsWin = $env:OS -eq 'Windows_NT'
+$SetupVersion = '2026-12-25.1'
 try { $Host.UI.RawUI.WindowTitle = 'Nightreign Mod Setup' } catch {}
 
 function Say($msg, $color = 'Gray') { Write-Host $msg -ForegroundColor $color }
@@ -43,6 +44,20 @@ function AskYes($msg) {
     Write-Host ''
     $a = Read-Host "$msg (Y/n)"
     return -not ($a -match '^\s*n')
+}
+function Get-BrowserDownloadFolders {
+    $out = @()
+    if (-not $env:LOCALAPPDATA) { return $out }
+    foreach ($pref in @('Google\Chrome\User Data\Default\Preferences', 'Microsoft\Edge\User Data\Default\Preferences', 'BraveSoftware\Brave-Browser\User Data\Default\Preferences')) {
+        try {
+            $f = Join-Path $env:LOCALAPPDATA $pref
+            if (Test-Path -LiteralPath $f) {
+                $d = (Get-Content -LiteralPath $f -Raw | ConvertFrom-Json).download.default_directory
+                if ($d -and (Test-Path -LiteralPath $d)) { $out += $d }
+            }
+        } catch {}
+    }
+    return $out
 }
 function Get-DownloadsFolder {
     try { $p = (New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path; if ($p -and (Test-Path -LiteralPath $p)) { return $p } } catch {}
@@ -98,6 +113,26 @@ $keepOdds = Join-Path $root 'KeepMyOdds.txt'
 $launcherName = 'Launch Nightreign (Modded).bat'
 
 # Where the group's Chance Setter odds live. Only this one settings file is ever fetched.
+function Get-LatestSetup {
+    $sources = @(
+        @{ Uri = 'https://api.github.com/repos/kensuenaga-ui/Nightreign/contents/tools/Setup%20Nightreign%20Mods.bat?ref=main'; Headers = @{ Accept = 'application/vnd.github.raw' } },
+        @{ Uri = 'https://raw.githubusercontent.com/kensuenaga-ui/Nightreign/main/tools/Setup%20Nightreign%20Mods.bat'; Headers = @{} }
+    )
+    if ($env:NR_SETUP_URL) { $sources = @(@{ Uri = $env:NR_SETUP_URL; Headers = @{} }) }
+    foreach ($src in $sources) {
+        try {
+            $r = Invoke-WebRequest -Uri $src.Uri -Headers $src.Headers -UseBasicParsing -TimeoutSec 5
+            $t = $r.Content
+            if ($t -is [byte[]]) { $t = [System.Text.Encoding]::UTF8.GetString($t) }
+            $m = [regex]::Match($t, "(?m)^\`$SetupVersion = '([0-9][0-9.\-]+)'")
+            if ($m.Success -and $t -match 'NIGHTREIGN MOD SETUP' -and $t.StartsWith('<# :')) {
+                $t = $t -replace "(?<!`r)`n", "`r`n"
+                return @{ Text = $t; Version = $m.Groups[1].Value }
+            }
+        } catch {}
+    }
+    return $null
+}
 function Get-GroupOdds {
     $sources = @(
         @{ Uri = 'https://api.github.com/repos/kensuenaga-ui/Nightreign/contents/tools/ChanceSetter.ini?ref=main'; Headers = @{ Accept = 'application/vnd.github.raw' } },
@@ -134,8 +169,26 @@ function Fail($msg) {
 
 Write-Host ''
 Write-Host '  NIGHTREIGN MOD SETUP  -  Seamless Co-op + More Map Variations' -ForegroundColor Green
-Write-Host '  Setup version 2026-12-25' -ForegroundColor DarkGray
+Write-Host "  Setup version $SetupVersion" -ForegroundColor DarkGray
 Write-Host "  Folder: $root" -ForegroundColor DarkGray
+
+# Keep everyone on the latest Setup: if Ken's GitHub has a newer one, offer to switch to it and run that instead
+if (-not $env:NR_NO_UPDATE) {
+    $latest = Get-LatestSetup
+    if ($latest -and [string]::CompareOrdinal($latest.Version, $SetupVersion) -gt 0) {
+        Say "A newer Setup ($($latest.Version)) is on Ken's GitHub." Yellow
+        if (AskYes 'Update Setup and carry on with the new one?') {
+            $newSelf = Join-Path $root 'Setup Nightreign Mods.bat'
+            [System.IO.File]::WriteAllText($newSelf, $latest.Text)
+            $env:NR_SELF = $newSelf
+            $env:NR_ROOT = $root + [System.IO.Path]::DirectorySeparatorChar
+            $env:NR_NO_UPDATE = '1'
+            Say 'Updated. Starting the new Setup...' Green
+            Invoke-Expression ([System.IO.File]::ReadAllText($newSelf))
+            exit
+        }
+    }
+}
 
 try {
     # ---- 1. Sanity checks -------------------------------------------------
@@ -167,7 +220,7 @@ try {
     Step 2 'Looking for the two mod downloads in this folder'
 
     # Zips saved to Downloads (or wherever this Setup was opened from): offer to move them here
-    foreach ($dl in @($launchedFrom, (Get-DownloadsFolder)) | Where-Object { $_ } | ForEach-Object { (Resolve-Path -LiteralPath $_).Path.TrimEnd('\', '/') } | Select-Object -Unique) {
+    foreach ($dl in @($launchedFrom, (Get-DownloadsFolder)) + @(Get-BrowserDownloadFolders) | Where-Object { $_ } | ForEach-Object { (Resolve-Path -LiteralPath $_).Path.TrimEnd('\', '/') } | Select-Object -Unique) {
         if ($dl -eq $root) { continue }
         $strays = @(Get-ChildItem -LiteralPath $dl -File -Filter '*.zip' -ErrorAction SilentlyContinue | Where-Object {
             # Only kinds this folder doesn't have yet, so a second copy of MMV never comes over
@@ -514,7 +567,12 @@ Invoke-Item -LiteralPath (Join-Path $here 'MMV_Seamless.me3')
         $lnk.WindowStyle = 7
         $lnk.Description = 'Nightreign with Seamless Co-op + More Map Variations'
         $lnk.Save()
-        Say 'OK: "Nightreign (Modded)" is on your desktop.' Green
+        $slnk = $ws.CreateShortcut((Join-Path $desk 'Nightreign Mod Setup.lnk'))
+        $slnk.TargetPath = Join-Path $root 'Setup Nightreign Mods.bat'
+        $slnk.WorkingDirectory = $root
+        $slnk.Description = 'Update the Nightreign mods (runs Setup)'
+        $slnk.Save()
+        Say 'OK: "Nightreign (Modded)" and "Nightreign Mod Setup" are on your desktop.' Green
     } else {
         Say 'Skipped (not Windows).' Yellow
     }

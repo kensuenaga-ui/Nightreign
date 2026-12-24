@@ -182,6 +182,7 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--seam);font-fa
         <li><code>Chance Setter: … [settings fed7cd]</code></li>
       </ul></li>
   </ol>
+  <div class="note"><b class="tag">From now on</b>This Setup keeps itself up to date and puts a <b>Nightreign Mod Setup</b> shortcut on your desktop. Next time Ken adds something, you just download the file he names and double-click that shortcut. No more Setup downloads.</div>
   <ul class="newsteps">
     <li>Already moved a zip into your nightreign-mods folder yourself? Also fine.</li>
     <li>Setup says something is missing? Press Enter and it opens the download page. Save the file to Downloads and run Setup again.</li>
@@ -249,13 +250,15 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--seam);font-fa
       <h3>Close the game, double-click Setup</h3>
       <p>Double-click <code>Setup Nightreign Mods.bat</code> and let it run. It:</p>
       <ul>
-        <li>finds your mods folder through the desktop shortcut if you ran it from Downloads, moves mod zips from Downloads into the folder, and offers to open the download page for anything missing</li>
+        <li>finds your mods folder through the desktop shortcut if you ran it from Downloads, moves mod zips from Downloads (or wherever your browser saves) into the folder, and offers to open the download page for anything missing</li>
         <li>backs up your save into <code>Save Backups</code> in that folder</li>
         <li>unpacks both mods and puts Seamless where MMV expects it</li>
         <li>writes our shared launch file, the one that skips MMV's Server Redirector (loading that alongside Seamless crashes the game)</li>
         <li>copies your relics and unlocks into the Seamless save, unless you already have one</li>
         <li>adds Some PoI Variations on top of the Weapons build</li>
         <li>adds Chance Setter and our group's <a href="javascript:void(0)" data-target="odds">Deep of Night odds</a></li>
+        <li>checks Ken's GitHub for a newer Setup first and offers to update itself (Enter = yes)</li>
+        <li>puts a <b>Nightreign Mod Setup</b> shortcut on your desktop for next time</li>
         <li>puts a <b>Nightreign (Modded)</b> shortcut on your desktop. Before each launch it fetches the group's latest odds from Ken's GitHub, so nobody has to update anything when the odds change.</li>
       </ul>
       <p>At the end it prints four version lines. <b>Paste them in The Terror of Tana</b> on LINE so we can see we match.</p>
