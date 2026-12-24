@@ -88,6 +88,10 @@ code{font-family:var(--f-mono);font-size:.85em;background:var(--slab);border:1px
 .note b.tag{font-family:var(--f-mono);font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;margin-right:.4rem;color:var(--verd)}
 .note.warn b.tag{color:var(--ember)} .note.stop b.tag{color:var(--blood)}
 
+.newbar{display:block;margin-top:1rem;padding:.7rem 1rem;border:1px solid var(--verd);background:var(--verd-dim);color:var(--bone);text-decoration:none;border-radius:2px}
+.newbar b{color:var(--verd);margin-right:.5rem}
+.newbar:hover{background:var(--verd);color:var(--ink)}.newbar:hover b{color:var(--ink)}
+ol.newsteps{padding-left:1.3rem}ol.newsteps>li{margin:.6rem 0}ol.newsteps ul{margin:.3rem 0}
 .chip{display:inline-block;font-family:var(--f-mono);font-size:.6rem;letter-spacing:.08em;text-transform:uppercase;padding:.03rem .4rem;border:1px solid;border-radius:2px;vertical-align:.12em;margin-left:.25rem;white-space:nowrap}
 .chip.v{color:var(--verd);border-color:var(--verd)}
 .chip.c{color:var(--ember);border-color:var(--ember)}
@@ -137,7 +141,10 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--seam);font-fa
   </div>
 </header>
 
+<a class="newbar" href="javascript:void(0)" data-target="new"><b>New since 24 Dec</b> Already set up? Two downloads, one double-click, for our Deep of Night odds →</a>
+
 <nav class="runes" aria-label="Sections">
+  <button data-target="new">New</button>
   <button data-target="what">What you get</button>
   <button data-target="setup">Setup</button>
   <button data-target="session">Each session</button>
@@ -147,6 +154,22 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--seam);font-fa
   <button data-target="extras">Optional extras</button>
   <button data-target="sources">Sources</button>
 </nav>
+
+<section id="new">
+  <h2><small>Already set up · about 3 minutes</small>New since 24 Dec</h2>
+  <p>We now run <b>Chance Setter</b> for our own <a href="javascript:void(0)" data-target="odds">Deep of Night odds</a>: more Straghess, Fulghor and Libra, barely any Maris or Caligo, lots of Shifting Earths (so more raids), Everdark 60%, and never the same Nightlord twice in a row.</p>
+  <ol class="newsteps">
+    <li><b>Close Nightreign</b> and download two files. Leave them in Downloads, wherever they land is fine:
+      <ul>
+        <li>Chance Setter, the <b>“For use with Other Me3 Mods”</b> file: <a href="https://www.nexusmods.com/eldenringnightreign/mods/735?tab=files" target="_blank" rel="noopener">Nexus 735</a></li>
+        <li>The new <code>Setup Nightreign Mods.bat</code>: <a href="https://kensuenaga-ui.github.io/Nightreign/tools/Setup%20Nightreign%20Mods.bat" download="Setup Nightreign Mods.bat">direct download</a> (if the browser asks, choose <b>Keep</b>)</li>
+      </ul></li>
+    <li><b>Double-click the new Setup</b> right there in Downloads, and press <b>Enter</b> at every question. It finds your mods folder through your desktop shortcut, moves both files in, replaces your old Setup and installs Chance Setter. (Windows warning? <b>More info → Run anyway</b>.)</li>
+    <li><b>Check the last line.</b> It should end in <code>[settings fed7cd]</code>. Paste the version lines in The Terror of Tana.</li>
+  </ol>
+  <p>That's it. When Ken changes the odds later, you do nothing: the desktop shortcut fetches them every launch.</p>
+  <p class="muted">Optional, just for you: weapon scaling shown under weapon names. Also download the <b>English</b> file from <a href="https://www.nexusmods.com/eldenringnightreign/mods/947?tab=files" target="_blank" rel="noopener">Nexus 947</a> before running Setup; it gets picked up the same way.</p>
+</section>
 
 <section id="what">
   <h2><small>The bargain</small>What you get</h2>
@@ -206,6 +229,7 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--seam);font-fa
       <h3>Close the game, double-click Setup</h3>
       <p>Double-click <code>Setup Nightreign Mods.bat</code> and let it run. It:</p>
       <ul>
+        <li>finds your mods folder through the desktop shortcut if you ran it from Downloads, moves mod zips from Downloads into the folder, and offers to open the download page for anything missing</li>
         <li>backs up your save into <code>Save Backups</code> in that folder</li>
         <li>unpacks both mods and puts Seamless where MMV expects it</li>
         <li>writes our shared launch file, the one that skips MMV's Server Redirector (loading that alongside Seamless crashes the game)</li>

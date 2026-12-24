@@ -38,8 +38,50 @@ function Ask($msg) {
     $a = Read-Host "$msg (y/N)"
     return ($a -match '^\s*y')
 }
+# Same, but Enter means yes. Only for harmless conveniences.
+function AskYes($msg) {
+    Write-Host ''
+    $a = Read-Host "$msg (Y/n)"
+    return -not ($a -match '^\s*n')
+}
+function Get-DownloadsFolder {
+    try { $p = (New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path; if ($p -and (Test-Path -LiteralPath $p)) { return $p } } catch {}
+    if ($env:NR_DOWNLOADS) { return $env:NR_DOWNLOADS }
+    $p = Join-Path ([Environment]::GetFolderPath('UserProfile')) 'Downloads'
+    if (Test-Path -LiteralPath $p) { return $p }
+    return $null
+}
+$zipKinds = @(
+    @{ Name = 'More Map Variations'; Pattern = 'map.?variation'; Url = 'https://www.nexusmods.com/eldenringnightreign/mods/578?tab=files' },
+    @{ Name = 'Seamless Co-op'; Pattern = 'seamless'; Url = 'https://www.nexusmods.com/eldenringnightreign/mods/3?tab=files' },
+    @{ Name = 'Chance Setter'; Pattern = 'chance.?setter'; Url = 'https://www.nexusmods.com/eldenringnightreign/mods/735?tab=files' },
+    @{ Name = 'Armament Scaling'; Pattern = '(^|\s)947\s|armament.?scaling'; Url = 'https://www.nexusmods.com/eldenringnightreign/mods/947?tab=files' }
+)
 
 $root = ($env:NR_ROOT).TrimEnd('\', '/')
+
+# Opened from the wrong place, e.g. straight from the browser's Downloads? Find the real
+# mods folder through the desktop shortcut, put this Setup there and carry on there.
+if (-not @(Get-ChildItem -LiteralPath $root -File -Filter '*.zip' | Where-Object { $_.Name -match 'map.?variation' }).Count) {
+    try {
+        $lnkTarget = $env:NR_TEST_LNK_TARGET
+        if (-not $lnkTarget -and $IsWin) {
+            $lnkPath = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Nightreign (Modded).lnk'
+            if (Test-Path -LiteralPath $lnkPath) { $lnkTarget = (New-Object -ComObject WScript.Shell).CreateShortcut($lnkPath).TargetPath }
+        }
+        if ($lnkTarget) {
+            $modsHome = Split-Path -Parent (Split-Path -Parent $lnkTarget)
+            if ($modsHome -and ($modsHome -ne $root) -and (Test-Path -LiteralPath $modsHome) -and
+                @(Get-ChildItem -LiteralPath $modsHome -File -Filter '*.zip' | Where-Object { $_.Name -match 'map.?variation' }).Count) {
+                Copy-Item -LiteralPath $env:NR_SELF -Destination (Join-Path $modsHome 'Setup Nightreign Mods.bat') -Force
+                Write-Host ''
+                Write-Host "  Found your mods folder: $modsHome" -ForegroundColor Cyan
+                Write-Host '  Put this new Setup there (replacing the old one) and carrying on there.' -ForegroundColor Cyan
+                $root = $modsHome
+            }
+        }
+    } catch { Write-Host "  (Couldn't check the desktop shortcut: $($_.Exception.Message))" -ForegroundColor DarkGray }
+}
 $stage = Join-Path $root 'MMV_installing'
 $scStage = Join-Path $root '_seamless_tmp'
 $csStage = Join-Path $root '_chancesetter_tmp'
@@ -85,7 +127,7 @@ function Fail($msg) {
 
 Write-Host ''
 Write-Host '  NIGHTREIGN MOD SETUP  -  Seamless Co-op + More Map Variations' -ForegroundColor Green
-Write-Host '  Setup version 2026-12-24' -ForegroundColor DarkGray
+Write-Host '  Setup version 2026-12-24.2' -ForegroundColor DarkGray
 Write-Host "  Folder: $root" -ForegroundColor DarkGray
 
 try {
@@ -116,6 +158,21 @@ try {
 
     # ---- 2. Find the downloads ---------------------------------------------
     Step 2 'Looking for the two mod downloads in this folder'
+
+    # Zips saved to Downloads by mistake: offer to move them here
+    $dl = Get-DownloadsFolder
+    if ($dl -and ((Resolve-Path -LiteralPath $dl).Path.TrimEnd('\', '/') -ne $root)) {
+        $strays = @(Get-ChildItem -LiteralPath $dl -File -Filter '*.zip' -ErrorAction SilentlyContinue | Where-Object {
+            $n = $_.Name; ($zipKinds | Where-Object { $n -match $_.Pattern }) -and -not (Test-Path -LiteralPath (Join-Path $root $n))
+        })
+        if ($strays.Count) {
+            Say "Found mod downloads in your Downloads folder ($dl):" Yellow
+            $strays | ForEach-Object { Say "  $($_.Name)" Yellow }
+            if (AskYes 'Move them into this folder?') {
+                foreach ($z in $strays) { Move-Item -LiteralPath $z.FullName -Destination $root; Say "Moved: $($z.Name)" Green }
+            }
+        }
+    }
 
     $all = Get-ChildItem -LiteralPath $root -File
     $mmvAll = @($all | Where-Object { $_.Extension -eq '.zip' -and $_.Name -match 'map.?variation' })
@@ -151,6 +208,12 @@ try {
     if (-not $mmvZip) { $missing += '  - More Map Variations  (nexusmods.com/eldenringnightreign/mods/578)' }
     if (-not $scZip) { $missing += '  - Seamless Co-op       (nexusmods.com/eldenringnightreign/mods/3)' }
     if ($missing.Count) {
+        Say 'Missing:' Yellow
+        $missing | ForEach-Object { Say $_ Yellow }
+        if (AskYes 'Open the download page(s) for what is missing?') {
+            if (-not $mmvZip) { try { Start-Process $zipKinds[0].Url } catch {} }
+            if (-not $scZip) { try { Start-Process $zipKinds[1].Url } catch {} }
+        }
         $odd = $all | Where-Object { $_.Extension -in '.7z', '.rar' }
         $hint = ''
         if ($odd) { $hint = "`nFound $($odd.Name -join ', ') - this script needs the .zip downloads." }
@@ -161,6 +224,12 @@ try {
     Say "$mmvLabel $($mmvZip.Name)"
     Say "Seamless:      $($scZip.Name)"
     if ($csZip) { Say "Chance Setter: $($csZip.Name)" }
+    else {
+        Say 'Chance Setter is not here. The group uses it for our Deep of Night odds.' Yellow
+        Say 'Get the "For use with Other Me3 Mods" file, put it in this folder, then run Setup again.' Yellow
+        if (AskYes 'Open its download page now?') { try { Start-Process $zipKinds[2].Url } catch {} }
+        Say 'Carrying on without it for now.' DarkGray
+    }
     if ($asZip) { Say "Armament info: $($asZip.Name)" }
 
     $needBytes = [int64]($mmvZip.Length * 2.5) + 300MB
