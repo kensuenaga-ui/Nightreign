@@ -134,7 +134,7 @@ function Fail($msg) {
 
 Write-Host ''
 Write-Host '  NIGHTREIGN MOD SETUP  -  Seamless Co-op + More Map Variations' -ForegroundColor Green
-Write-Host '  Setup version 2026-12-24.4' -ForegroundColor DarkGray
+Write-Host '  Setup version 2026-12-25' -ForegroundColor DarkGray
 Write-Host "  Folder: $root" -ForegroundColor DarkGray
 
 try {
@@ -201,7 +201,7 @@ try {
             $mmvZip = if (Ask 'Switch BACK to plain MMV? Only say Y if the whole group is switching') { $mmvPlain } else { $mmvMerge }
         } else {
             if ($current -eq 'plain') { Say 'You are on plain MMV. The Weapons build is here too.' Yellow }
-            else { Say 'Found both plain MMV and the Weapons build. Plain MMV is the group default.' Yellow }
+            else { Say 'Found both plain MMV and the Weapons build. The group plays MMV + Weapons.' Yellow }
             $mmvZip = if (Ask 'Switch to MMV + Weapons? Only say Y if the whole group is switching') { $mmvMerge } else { $mmvPlain }
         }
     } else {
@@ -218,6 +218,7 @@ try {
     $pvZip = $pvAll | Where-Object { $_.Name -match 'mmv|weapon' } | Sort-Object LastWriteTime -Descending | Select-Object -First 1
     if ($pvAll.Count -and -not $pvZip) {
         Say 'Found Some PoI Variations, but not the "MMV and Weapons Mod Merge" file. That one would remove MMV, so it is skipped.' Yellow
+        Say 'On its Files tab, use the SECOND Manual download button (the 7.8 MB "MMV and Weapons Mod Merge" file).' Yellow
     }
 
     $missing = @()
@@ -266,6 +267,12 @@ try {
         } else {
             Say "PoI Variations: $($pvZip.Name)"
         }
+    }
+    if (-not $pvZip -and $build -eq 'weapons') {
+        Say 'Some PoI Variations is not here. The group uses it for remade churches, forts and camps.' Yellow
+        Say 'Get the "MMV and Weapons Mod Merge" file (7.8 MB), save it to Downloads, then run Setup again.' Yellow
+        if (AskYes 'Open its download page now?') { try { Start-Process $zipKinds[4].Url } catch {} }
+        Say 'Carrying on without it for now.' DarkGray
     }
 
     $needBytes = [int64]($mmvZip.Length * 2.5) + 300MB
