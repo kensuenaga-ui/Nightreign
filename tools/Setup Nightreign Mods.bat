@@ -29,7 +29,7 @@ exit /b
 
 $ErrorActionPreference = 'Stop'
 $IsWin = $env:OS -eq 'Windows_NT'
-$SetupVersion = '2026-12-25.2'
+$SetupVersion = '2026-12-25.3'
 try { $Host.UI.RawUI.WindowTitle = 'Nightreign Mod Setup' } catch {}
 
 function Say($msg, $color = 'Gray') { Write-Host $msg -ForegroundColor $color }
@@ -470,6 +470,208 @@ try {
         Say "Armament Scaling added ($asStyle). Change the style in ArmamentStyle.txt." Green
     }
 
+    # ---- 5c2. Relic details + weapon scaling in one text file --------------
+    # With both PoI Variations and Armament Scaling, each replaces the same English item text.
+    # Build a combined one here, on this PC, from this PC's own downloads: PoI Variations' text
+    # with Armament Scaling's WeaponName + WeaponName_dlc01 tables. Uses the game's own Oodle DLL.
+    # Any problem: keep Armament Scaling's text and carry on.
+    $textCombined = $false
+    if ($pvZip -and $asZip -and -not $env:NR_NO_TEXTMERGE) {
+        function I32([byte[]]$b, [int]$o) { [BitConverter]::ToInt32($b, $o) }
+        function U32([byte[]]$b, [int]$o) { [BitConverter]::ToUInt32($b, $o) }
+        function I64([byte[]]$b, [int]$o) { [BitConverter]::ToInt64($b, $o) }
+        function BE32([byte[]]$b, [int]$o) { ([uint32]$b[$o] -shl 24) -bor ([uint32]$b[$o + 1] -shl 16) -bor ([uint32]$b[$o + 2] -shl 8) -bor [uint32]$b[$o + 3] }
+        function PutBE32([byte[]]$b, [int]$o, [uint32]$v) { $b[$o] = [byte](($v -shr 24) -band 0xFF); $b[$o + 1] = [byte](($v -shr 16) -band 0xFF); $b[$o + 2] = [byte](($v -shr 8) -band 0xFF); $b[$o + 3] = [byte]($v -band 0xFF) }
+        function PutI64([byte[]]$b, [int]$o, [long]$v) { [Array]::Copy([BitConverter]::GetBytes($v), 0, $b, $o, 8) }
+        function PutU32([byte[]]$b, [int]$o, [uint32]$v) { [Array]::Copy([BitConverter]::GetBytes($v), 0, $b, $o, 4) }
+        function Rev8([int]$x) { $r = 0; for ($i = 0; $i -lt 8; $i++) { if ($x -band (1 -shl $i)) { $r = $r -bor (1 -shl (7 - $i)) } }; $r }
+        function Slice([byte[]]$b, [long]$o, [long]$n) { $r = New-Object byte[] $n; [Array]::Copy($b, $o, $r, 0, $n); ,$r }
+        $sha = [System.Security.Cryptography.SHA256]::Create()
+        function SameBytes([byte[]]$a, [byte[]]$b) { ($a.Length -eq $b.Length) -and ([BitConverter]::ToString($sha.ComputeHash($a)) -eq [BitConverter]::ToString($sha.ComputeHash($b))) }
+
+        function Find-Oodle {
+            if ($env:NR_OODLE) { return $env:NR_OODLE }
+            $libs = New-Object System.Collections.Generic.List[string]
+            try {
+                $steam = (Get-ItemProperty -Path 'HKCU:\Software\Valve\Steam' -ErrorAction Stop).SteamPath
+                if ($steam) {
+                    $libs.Add($steam)
+                    $vdf = Join-Path $steam 'steamapps\libraryfolders.vdf'
+                    if (Test-Path -LiteralPath $vdf) {
+                        foreach ($m in [regex]::Matches((Get-Content -LiteralPath $vdf -Raw), '"path"\s+"([^"]+)"')) { $libs.Add(($m.Groups[1].Value -replace '\\\\', '\')) }
+                    }
+                }
+            } catch {}
+            foreach ($d in @('C:\Program Files (x86)\Steam', 'D:\Steam', 'E:\Steam', 'E:\SteamLibrary', 'D:\SteamLibrary')) { $libs.Add($d) }
+            foreach ($lib in $libs) {
+                $game = Join-Path $lib 'steamapps\common\ELDEN RING NIGHTREIGN\Game'
+                if (Test-Path -LiteralPath $game) {
+                    $dll = Get-ChildItem -LiteralPath $game -Filter 'oo2core_*_win64.dll' -File -ErrorAction SilentlyContinue | Sort-Object Name -Descending | Select-Object -First 1
+                    if ($dll) { return $dll.FullName }
+                }
+            }
+            return $null
+        }
+
+        function Init-NrOodle {
+            if ('NrOodle' -as [type]) { return }
+            $dllPath = Find-Oodle
+            if (-not $dllPath) { throw "Couldn't find oo2core_*_win64.dll in the Nightreign game folder." }
+            $dllName = Split-Path -Leaf $dllPath
+            $script:nrOodleV6 = $dllName -match 'oo2core_6_'
+        $nrSrc = @"
+        using System;
+        using System.Runtime.InteropServices;
+        public static class NrOodle {
+        [DllImport("kernel32", SetLastError = true, CharSet = CharSet.Unicode)]
+        public static extern IntPtr LoadLibrary(string path);
+        [DllImport("$dllName", CallingConvention = CallingConvention.StdCall)]
+        static extern long OodleLZ_Decompress(byte[] compBuf, long compBufSize, byte[] rawBuf, long rawLen,
+            int fuzzSafe, int checkCRC, int verbosity, IntPtr decBufBase, long decBufSize,
+            IntPtr fpCallback, IntPtr callbackUserData, IntPtr decoderMemory, long decoderMemorySize, int threadPhase);
+        [DllImport("$dllName", CallingConvention = CallingConvention.StdCall)]
+        static extern long OodleLZ_Compress(int compressor, byte[] rawBuf, long rawLen, byte[] compBuf, int level,
+            IntPtr pOptions, IntPtr dictionaryBase, IntPtr lrm, IntPtr scratchMem, long scratchSize);
+        [DllImport("$dllName", CallingConvention = CallingConvention.StdCall, EntryPoint = "OodleLZ_CompressOptions_GetDefault")]
+        static extern IntPtr GetDefault0();
+        [DllImport("$dllName", CallingConvention = CallingConvention.StdCall, EntryPoint = "OodleLZ_CompressOptions_GetDefault")]
+        static extern IntPtr GetDefault2(int compressor, int level);
+        public static byte[] Decompress(byte[] comp, long rawLen) {
+            byte[] raw = new byte[rawLen + 64];
+            long n = OodleLZ_Decompress(comp, comp.LongLength, raw, rawLen, 1, 0, 0, IntPtr.Zero, 0, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, 0, 3);
+            if (n != rawLen) throw new Exception("Oodle decompression failed (" + n + " of " + rawLen + " bytes)");
+            byte[] r = new byte[rawLen]; Array.Copy(raw, r, rawLen); return r;
+        }
+        public static byte[] Compress(byte[] raw, int level, bool v6) {
+            // Same as Smithbox: Kraken with seekChunkReset on and 0x40000 chunks, which the game needs
+            IntPtr def = v6 ? GetDefault2(-1, 4) : GetDefault0();
+            IntPtr opts = Marshal.AllocHGlobal(256);
+            try {
+                byte[] tmp = new byte[256];
+                Marshal.Copy(def, tmp, 0, 52);
+                Marshal.Copy(tmp, 0, opts, 256);
+                Marshal.WriteInt32(opts, 8, 1);
+                Marshal.WriteInt32(opts, 12, 0x40000);
+                byte[] comp = new byte[raw.LongLength * 2 + 0x10000];
+                long n = OodleLZ_Compress(8, raw, raw.LongLength, comp, level, opts, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, 0);
+                if (n <= 0) throw new Exception("Oodle compression failed (" + n + ")");
+                byte[] r = new byte[n]; Array.Copy(comp, r, n); return r;
+            } finally { Marshal.FreeHGlobal(opts); }
+        }
+        }
+"@
+        Add-Type -TypeDefinition $nrSrc -Language CSharp
+            if ([NrOodle]::LoadLibrary($dllPath) -eq [IntPtr]::Zero) { throw "Windows wouldn't load $dllPath" }
+        }
+        function Read-Dcx([string]$path) {
+            $b = [IO.File]::ReadAllBytes($path)
+            if ([Text.Encoding]::ASCII.GetString($b, 0, 4) -ne "DCX`0") { throw "$path is not a DCX file." }
+            $type = [Text.Encoding]::ASCII.GetString($b, 0x28, 4)
+            if ($type -ne 'KRAK') { throw "$path uses $type compression, expected KRAK." }
+            if ([Text.Encoding]::ASCII.GetString($b, 0x44, 4) -ne "DCA`0") { throw "$path has an unexpected DCX header." }
+            $usize = BE32 $b 0x1C; $csize = BE32 $b 0x20
+            $raw = [NrOodle]::Decompress((Slice $b 0x4C $csize), $usize)
+            return @{ Header = (Slice $b 0 0x4C); Level = [int]$b[0x30]; Raw = $raw }
+        }
+
+        function Read-Bnd([byte[]]$b, [string]$label) {
+            if ([Text.Encoding]::ASCII.GetString($b, 0, 4) -ne 'BND4') { throw "$label isn't a BND4 bundle." }
+            if ($b[9] -ne 0) { throw "$label is big-endian, which this script doesn't handle." }
+            $bitBE = ($b[10] -eq 0)
+            $count = I32 $b 0x0C
+            $fhs = I64 $b 0x20
+            $unicode = ($b[0x30] -ne 0)
+            $rf = [int]$b[0x31]
+            $reverse = $bitBE -or ((($rf -band 1) -ne 0) -and (($rf -band 0x80) -eq 0))
+            $fmt = if ($reverse) { $rf } else { Rev8 $rf }
+            $hasC = ($fmt -band 0x20) -ne 0; $hasLO = ($fmt -band 0x10) -ne 0; $hasID = ($fmt -band 0x02) -ne 0; $hasN = ($fmt -band 0x0C) -ne 0
+            $expect = 0x10 + $(if ($hasLO) { 8 } else { 4 }) + $(if ($hasC) { 8 } else { 0 }) + $(if ($hasID) { 4 } else { 0 }) + $(if ($hasN) { 4 } else { 0 }) + $(if ($fmt -eq 0x04) { 8 } else { 0 })
+            if ($fhs -ne $expect) { throw "$label has an unexpected file header size (0x$('{0:X}' -f $fhs), expected 0x$('{0:X}' -f $expect))." }
+            if (-not $hasN) { throw "$label has no file names." }
+            $list = @()
+            for ($i = 0; $i -lt $count; $i++) {
+                $pos = 0x40 + $i * $fhs
+                $e = @{ Index = $i; CompPos = $pos + 8; Size = (I64 $b ($pos + 8)); UncompPos = -1 }
+                $p = $pos + 0x10
+                if ($hasC) { $e.UncompPos = $p; $p += 8 }
+                $e.OffPos = $p; $e.LongOff = $hasLO
+                if ($hasLO) { $e.Offset = I64 $b $p; $p += 8 } else { $e.Offset = [long](U32 $b $p); $p += 4 }
+                if ($hasID) { $p += 4 }
+                $no = [int](U32 $b $p)
+                if ($unicode) { $end = $no; while ($b[$end] -ne 0 -or $b[$end + 1] -ne 0) { $end += 2 }; $name = [Text.Encoding]::Unicode.GetString($b, $no, $end - $no) }
+                else { $end = $no; while ($b[$end] -ne 0) { $end++ }; $name = [Text.Encoding]::ASCII.GetString($b, $no, $end - $no) }
+                $e.Name = $name; $e.Short = ($name -split '[\\/]')[-1]
+                $e.Data = Slice $b $e.Offset $e.Size
+                $list += $e
+            }
+            return @{ Bytes = $b; Entries = $list }
+        }
+
+        function Build-Bnd($base, $replacements) {
+            $b = $base.Bytes
+            $start = ($base.Entries | ForEach-Object { $_.Offset } | Measure-Object -Minimum).Minimum
+            $ms = New-Object IO.MemoryStream
+            $head = Slice $b 0 $start
+            $ms.Write($head, 0, $head.Length)
+            foreach ($e in ($base.Entries | Sort-Object { $_.Offset })) {
+                while ($ms.Length % 16 -ne 0) { $ms.WriteByte(0) }
+                $data = $e.Data; $usize = $null
+                if ($replacements.ContainsKey($e.Short)) { $data = $replacements[$e.Short].Data; $usize = $replacements[$e.Short].Uncomp }
+                $off = $ms.Length
+                $ms.Write($data, 0, $data.Length)
+                $e.NewOffset = $off; $e.NewSize = $data.Length; $e.NewUncomp = $usize
+            }
+            $out = $ms.ToArray()
+            foreach ($e in $base.Entries) {
+                PutI64 $out $e.CompPos $e.NewSize
+                if ($e.UncompPos -ge 0) {
+                    $u = if ($null -ne $e.NewUncomp) { $e.NewUncomp } else { I64 $b $e.UncompPos }
+                    PutI64 $out $e.UncompPos $u
+                }
+                if ($e.LongOff) { PutI64 $out $e.OffPos $e.NewOffset } else { PutU32 $out $e.OffPos ([uint32]$e.NewOffset) }
+            }
+            return ,$out
+        }
+
+
+        try {
+            $poiText = Join-Path (Join-Path (Join-Path $pvSrc 'msg') 'engus') 'item_dlc01.msgbnd.dcx'
+            $asText = Join-Path (Join-Path (Join-Path $modDir 'msg') 'engus') 'item_dlc01.msgbnd.dcx'
+            if (-not (Test-Path -LiteralPath $poiText)) { throw 'PoI Variations has no English item text.' }
+            Init-NrOodle
+            $poiDcx = Read-Dcx $poiText; $poiB = Read-Bnd $poiDcx.Raw 'PoI Variations text'
+            $asDcx = Read-Dcx $asText; $asB = Read-Bnd $asDcx.Raw 'Armament Scaling text'
+            $repl = @{}
+            foreach ($n in @('WeaponName.fmg', 'WeaponName_dlc01.fmg')) {
+                $from = $asB.Entries | Where-Object { $_.Short -ieq $n } | Select-Object -First 1
+                $to = $poiB.Entries | Where-Object { $_.Short -ieq $n } | Select-Object -First 1
+                if (-not $from -or -not $to) { throw "$n is missing from one of the files." }
+                $u = if ($from.UncompPos -ge 0) { I64 $asB.Bytes $from.UncompPos } else { $null }
+                $repl[$to.Short] = @{ Data = $from.Data; Uncomp = $u }
+            }
+            $merged = Build-Bnd $poiB $repl
+            $chk = Read-Bnd $merged 'Combined text'
+            foreach ($e in $chk.Entries) {
+                $want = if ($repl.ContainsKey($e.Short)) { $repl[$e.Short].Data } else { ($poiB.Entries | Where-Object { $_.Index -eq $e.Index }).Data }
+                if (-not (SameBytes $e.Data $want)) { throw "Self-check failed on $($e.Short)." }
+            }
+            $comp = [NrOodle]::Compress($merged, $poiDcx.Level, $script:nrOodleV6)
+            if (-not (SameBytes ([NrOodle]::Decompress($comp, $merged.Length)) $merged)) { throw 'Self-check failed after compressing.' }
+            [byte[]]$hdr = Slice $poiDcx.Header 0 0x4C
+            PutBE32 $hdr 0x1C ([uint32]$merged.Length)
+            PutBE32 $hdr 0x20 ([uint32]$comp.Length)
+            $outBytes = New-Object byte[] ($hdr.Length + $comp.Length)
+            [Array]::Copy($hdr, 0, $outBytes, 0, $hdr.Length)
+            [Array]::Copy($comp, 0, $outBytes, $hdr.Length, $comp.Length)
+            [System.IO.File]::WriteAllBytes($asText, $outBytes)
+            $textCombined = $true
+            $tHash = [BitConverter]::ToString($sha.ComputeHash($outBytes)).Replace('-', '').Substring(0, 6).ToLower()
+            Say "Combined relic details + weapon scaling into one text file [text $tHash]." Green
+        } catch {
+            Say "Couldn't combine the item text ($($_.Exception.Message)). Keeping weapon scaling text; relic details won't show for you." Yellow
+        }
+    }
+
     # ---- 5d. Personal overrides: files in "Overrides" go over everything else --
     # For per-person text tweaks (like a combined item text file). Game data is never taken
     # from here, so co-op can't be thrown out of sync by it.
@@ -620,7 +822,8 @@ Invoke-Item -LiteralPath (Join-Path $here 'MMV_Seamless.me3')
     }
     if ($asZip) {
         Write-Host ''
-        Write-Host "  Just for you (doesn't need to match): Armament Scaling, $asStyle style" -ForegroundColor DarkGray
+        $asNote = if ($textCombined) { ' + PoI relic details (combined)' } else { '' }
+        Write-Host "  Just for you (doesn't need to match): Armament Scaling, $asStyle style$asNote" -ForegroundColor DarkGray
     }
     Write-Host ''
     Write-Host '  Keep the .zip files in this folder. Setup needs them if you ever run it again.' -ForegroundColor DarkGray
