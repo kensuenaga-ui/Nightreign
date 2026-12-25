@@ -29,7 +29,7 @@ exit /b
 
 $ErrorActionPreference = 'Stop'
 $IsWin = $env:OS -eq 'Windows_NT'
-$SetupVersion = '2026-12-25.1'
+$SetupVersion = '2026-12-25.2'
 try { $Host.UI.RawUI.WindowTitle = 'Nightreign Mod Setup' } catch {}
 
 function Say($msg, $color = 'Gray') { Write-Host $msg -ForegroundColor $color }
@@ -470,6 +470,26 @@ try {
         Say "Armament Scaling added ($asStyle). Change the style in ArmamentStyle.txt." Green
     }
 
+    # ---- 5d. Personal overrides: files in "Overrides" go over everything else --
+    # For per-person text tweaks (like a combined item text file). Game data is never taken
+    # from here, so co-op can't be thrown out of sync by it.
+    $ovDir = Join-Path $root 'Overrides'
+    $ovCount = 0
+    if (Test-Path -LiteralPath $ovDir) {
+        foreach ($f in Get-ChildItem -LiteralPath $ovDir -Recurse -File) {
+            $rel = $f.FullName.Substring($ovDir.Length).TrimStart('\', '/')
+            if ($f.Name -match '^regulation\.bin' -or $rel -match '^(map|event|param)[\\/]' -or $f.Name -match '^(desktop\.ini|readme.*)$') {
+                Say "Overrides: skipped $rel (only text and menu files are allowed here)." Yellow
+                continue
+            }
+            $dest = Join-Path $modDir $rel
+            New-Item -ItemType Directory -Force -Path (Split-Path -Parent $dest) | Out-Null
+            Copy-Item -LiteralPath $f.FullName -Destination $dest -Force
+            $ovCount++
+        }
+        if ($ovCount) { Say "Personal overrides added: $ovCount file(s) from Overrides." Green }
+    }
+
     # ---- 6. Launch file ----------------------------------------------------
     Step 6 'Writing the shared launch file'
 
@@ -589,6 +609,7 @@ Invoke-Item -LiteralPath (Join-Path $here 'MMV_Seamless.me3')
     if ($dataHash) { $mmvLine += "   [game data $dataHash]" }
     Write-Host "    $mmvLabel $mmvLine"
     if ($pvZip) { Write-Host "    PoI Variations: $($pvZip.BaseName)" }
+    if ($ovCount) { Write-Host "    Just for you (doesn't need to match): $ovCount override file(s)" -ForegroundColor DarkGray }
     $scLine = $scZip.BaseName
     if ($scVer) { $scLine += "   [nrsc.dll $scVer]" }
     Write-Host "    Seamless:      $scLine"
