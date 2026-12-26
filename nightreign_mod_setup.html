@@ -49,6 +49,7 @@ nav.runes button{font-family:var(--f-mono);font-size:.7rem;letter-spacing:.06em;
 nav.runes button:hover{color:var(--verd);border-color:var(--verd)}
 
 section{padding-top:2.4rem;scroll-margin-top:3.6rem}
+@media (max-width:600px){section{scroll-margin-top:9rem}} /* the menu wraps to more rows on phones */
 h2{font-family:var(--f-display);font-weight:400;font-size:1.75rem;margin:0 0 .4rem;text-wrap:balance}
 h2 small{display:block;font-family:var(--f-mono);font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;color:var(--verd);margin-bottom:.2rem}
 h3{font-weight:700;font-size:1.05rem;margin:1.3rem 0 .3rem}
@@ -104,6 +105,12 @@ ul.bosslist{margin:.5rem 0 .2rem;padding-left:1.2rem}ul.bosslist li{margin:.15re
 .chip.v{color:var(--verd);border-color:var(--verd)}
 .chip.c{color:var(--ember);border-color:var(--ember)}
 
+/* relic color key */
+ul.stacks{list-style:none;padding:0;margin:1rem 0}
+ul.stacks li{display:grid;grid-template-columns:5rem minmax(0,1fr);gap:0 1rem;padding:.55rem 0 .55rem 1rem;margin:.5rem 0;border-left:5px solid var(--bar)}
+ul.stacks b{color:var(--bar)}
+ul.stacks .green{--bar:#62b85c} ul.stacks .red{--bar:var(--blood)} ul.stacks .yellow{--bar:#e3c84b}
+
 /* version table */
 .tbl{overflow-x:auto;margin:.8rem 0}
 table{border-collapse:collapse;width:100%;font-size:.93rem;min-width:460px}
@@ -156,6 +163,7 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--seam);font-fa
   <button data-target="what">What you get</button>
   <button data-target="setup">Setup</button>
   <button data-target="session">Each session</button>
+  <button data-target="relic-colors">Relic colors</button>
   <button data-target="weapons">Weapons upgrade</button>
   <button data-target="odds">Deep of Night odds</button>
   <button data-target="trouble">Troubleshooting</button>
@@ -329,6 +337,17 @@ load_early = true</pre><button data-copy="c-me3">Copy</button></div>
   <p>Nothing to do. Your next launch from the shortcut picks them up. The settings code on your Chance Setter line changes to match.</p>
 
   <p class="muted">Running Setup again with the same zips is always safe. It reinstalls the same version, makes a fresh save backup, never overwrites your Seamless save, and rebuilds the shortcut. Use it as the fix-everything button.</p>
+</section>
+
+<section id="relic-colors">
+  <h2><small>The colored bars</small>Reading relic colors</h2>
+  <p>Some PoI Variations puts a colored bar in front of relic effects. The color tells you whether a second copy of that effect does anything.</p>
+  <ul class="stacks">
+    <li class="green"><b>Green</b><span>Always stacks. Every copy counts.</span></li>
+    <li class="red"><b>Red</b><span>Never stacks. A second copy is wasted.</span></li>
+    <li class="yellow"><b>Yellow</b><span>Stacks only with different tiers of itself. A +1 and a +2 stack, two +1s don't.</span></li>
+  </ul>
+  <p class="muted">This is the mod author's own key, from the <a href="https://www.nexusmods.com/eldenringnightreign/mods/809" target="_blank" rel="noopener">Some PoI Variations page</a>.</p>
 </section>
 
 <section id="weapons">
