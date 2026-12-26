@@ -29,7 +29,7 @@ exit /b
 
 $ErrorActionPreference = 'Stop'
 $IsWin = $env:OS -eq 'Windows_NT'
-$SetupVersion = '2026-12-26'
+$SetupVersion = '2026-12-26.1'
 try { $Host.UI.RawUI.WindowTitle = 'Nightreign Mod Setup' } catch {}
 
 function Say($msg, $color = 'Gray') { Write-Host $msg -ForegroundColor $color }
@@ -496,10 +496,10 @@ try {
         }
         # Its weapon text replaces MMV's own; tested OK with the MMV + Weapons build
         Copy-Item -Path (Join-Path $asDir.FullName '*') -Destination $modDir -Recurse -Force
-        Say "Armament Scaling added ($asStyle). Change the style in ArmamentStyle.txt." Green
+        Say "Weapon scaling added ($asStyle)." Green
     }
 
-    # ---- 5d. Personal overrides: files in "Overrides" go over everything else --
+    # ---- 5d. Overrides: files in "Overrides" go over everything else ---------
     # For per-person text tweaks (like a combined item text file). Game data is never taken
     # from here, so co-op can't be thrown out of sync by it.
     $ovDir = Join-Path $root 'Overrides'
@@ -516,7 +516,7 @@ try {
             Copy-Item -LiteralPath $f.FullName -Destination $dest -Force
             $ovCount++
         }
-        if ($ovCount) { Say "Personal overrides added: $ovCount file(s) from Overrides." Green }
+        if ($ovCount) { Say "Combined item text added from Overrides." Green }
     }
 
     # ---- 6. Launch file ----------------------------------------------------
@@ -661,7 +661,6 @@ Invoke-Item -LiteralPath (Join-Path $here 'MMV_Seamless.me3')
     if ($dataHash) { $mmvLine += "   [game data $dataHash]" }
     Write-Host "    $mmvLabel $mmvLine"
     if ($pvZip) { Write-Host "    PoI Variations: $($pvZip.BaseName)" }
-    if ($ovCount) { Write-Host "    Just for you (doesn't need to match): $ovCount override file(s)" -ForegroundColor DarkGray }
     $scLine = $scZip.BaseName
     if ($scVer) { $scLine += "   [nrsc.dll $scVer]" }
     Write-Host "    Seamless:      $scLine"
@@ -671,8 +670,12 @@ Invoke-Item -LiteralPath (Join-Path $here 'MMV_Seamless.me3')
         Write-Host "    Chance Setter: $csLine"
     }
     if ($asZip) {
-        Write-Host ''
-        Write-Host "  Just for you (doesn't need to match): Armament Scaling, $asStyle style" -ForegroundColor DarkGray
+        $asLine = "$($asZip.BaseName)   ($asStyle)"
+        # Once Merge Item Text has run, the installed English item text is the combined one: show its code
+        if ($ovCount) {
+            try { $asLine += "   [text " + (Get-FileHash -LiteralPath (Join-Path (Join-Path (Join-Path (Join-Path $final 'mod') 'msg') 'engus') 'item_dlc01.msgbnd.dcx') -Algorithm SHA256).Hash.Substring(0, 6).ToLower() + "]" } catch {}
+        }
+        Write-Host "    Weapon scaling: $asLine"
     }
     Write-Host ''
     Write-Host '  Keep the .zip files in this folder. Setup needs them if you ever run it again.' -ForegroundColor DarkGray
