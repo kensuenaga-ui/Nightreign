@@ -29,7 +29,7 @@ exit /b
 
 $ErrorActionPreference = 'Stop'
 $IsWin = $env:OS -eq 'Windows_NT'
-$SetupVersion = '2026-12-25.2'
+$SetupVersion = '2026-12-26'
 try { $Host.UI.RawUI.WindowTitle = 'Nightreign Mod Setup' } catch {}
 
 function Say($msg, $color = 'Gray') { Write-Host $msg -ForegroundColor $color }
@@ -113,40 +113,60 @@ $keepOdds = Join-Path $root 'KeepMyOdds.txt'
 $launcherName = 'Launch Nightreign (Modded).bat'
 
 # Where the group's Chance Setter odds live. Only this one settings file is ever fetched.
-function Get-LatestSetup {
+# The group's files live in Ken's (private) GitHub repo. group-access.txt in the mods folder
+# holds a read-only key for just that repo. Never printed or logged.
+function Get-GroupKey {
+    try {
+        $f = Join-Path $root 'group-access.txt'
+        if (-not (Test-Path -LiteralPath $f)) { return $null }
+        $k = (Get-Content -LiteralPath $f | Where-Object { $_ -and -not $_.Trim().StartsWith('#') } | Select-Object -First 1)
+        if ($k) { $k = $k.Trim() }
+        if ($k -match '^(github_pat_|ghp_)[A-Za-z0-9_]+$') { return $k }
+    } catch {}
+    return $null
+}
+$script:groupKeyProblem = $false
+function Get-GroupFile([string]$repoPath, [string]$overrideUri) {
+    $key = Get-GroupKey
+    $h = @{ Accept = 'application/vnd.github.raw'; 'User-Agent' = 'NightreignModSetup' }
+    if ($key) { $h['Authorization'] = "Bearer $key"; $h['X-GitHub-Api-Version'] = '2022-11-28' }
+    $enc = [uri]::EscapeDataString($repoPath).Replace('%2F', '/')
     $sources = @(
-        @{ Uri = 'https://api.github.com/repos/kensuenaga-ui/Nightreign/contents/tools/Setup%20Nightreign%20Mods.bat?ref=main'; Headers = @{ Accept = 'application/vnd.github.raw' } },
-        @{ Uri = 'https://raw.githubusercontent.com/kensuenaga-ui/Nightreign/main/tools/Setup%20Nightreign%20Mods.bat'; Headers = @{} }
+        @{ Uri = "https://api.github.com/repos/kensuenaga-ui/Nightreign/contents/$($enc)?ref=main"; Headers = $h },
+        @{ Uri = "https://raw.githubusercontent.com/kensuenaga-ui/Nightreign/main/$enc"; Headers = $(if ($key) { @{ Authorization = "token $key" } } else { @{} }) }
     )
-    if ($env:NR_SETUP_URL) { $sources = @(@{ Uri = $env:NR_SETUP_URL; Headers = @{} }) }
+    if ($overrideUri) { $sources = @(@{ Uri = $overrideUri; Headers = $h }) }
     foreach ($src in $sources) {
         try {
             $r = Invoke-WebRequest -Uri $src.Uri -Headers $src.Headers -UseBasicParsing -TimeoutSec 5
             $t = $r.Content
             if ($t -is [byte[]]) { $t = [System.Text.Encoding]::UTF8.GetString($t) }
-            $m = [regex]::Match($t, "(?m)^\`$SetupVersion = '([0-9][0-9.\-]+)'")
-            if ($m.Success -and $t -match 'NIGHTREIGN MOD SETUP' -and $t.StartsWith('<# :')) {
-                $t = $t -replace "(?<!`r)`n", "`r`n"
-                return @{ Text = $t; Version = $m.Groups[1].Value }
-            }
-        } catch {}
+            return $t
+        } catch {
+            try { $code = [int]$_.Exception.Response.StatusCode } catch { $code = 0 }
+            if ($key -and ($code -eq 401 -or $code -eq 403)) { $script:groupKeyProblem = $true }
+        }
+    }
+    return $null
+}
+function Get-LatestSetup {
+    $t = Get-GroupFile 'tools/Setup Nightreign Mods.bat' $env:NR_SETUP_URL
+    if (-not $t) { return $null }
+    $m = [regex]::Match($t, "(?m)^\`$SetupVersion = '([0-9][0-9.\-]+)'")
+    if ($m.Success -and $t -match 'NIGHTREIGN MOD SETUP' -and $t.StartsWith('<# :')) {
+        $t = $t -replace "(?<!`r)`n", "`r`n"
+        return @{ Text = $t; Version = $m.Groups[1].Value }
     }
     return $null
 }
 function Get-GroupOdds {
-    $sources = @(
-        @{ Uri = 'https://api.github.com/repos/kensuenaga-ui/Nightreign/contents/tools/ChanceSetter.ini?ref=main'; Headers = @{ Accept = 'application/vnd.github.raw' } },
-        @{ Uri = 'https://raw.githubusercontent.com/kensuenaga-ui/Nightreign/main/tools/ChanceSetter.ini'; Headers = @{} }
-    )
-    if ($env:NR_ODDS_URL) { $sources = @(@{ Uri = $env:NR_ODDS_URL; Headers = @{} }) }
-    foreach ($src in $sources) {
-        try {
-            $r = Invoke-WebRequest -Uri $src.Uri -Headers $src.Headers -UseBasicParsing -TimeoutSec 5
-            $t = $r.Content
-            if ($t -is [byte[]]) { $t = [System.Text.Encoding]::UTF8.GetString($t) }
-            if ($t -match '(?m)^\s*configVersion\s*=' -and $t -match '\[nightlordChances\]') { return $t }
-        } catch {}
-    }
+    $t = Get-GroupFile 'tools/ChanceSetter.ini' $env:NR_ODDS_URL
+    if ($t -and $t -match '(?m)^\s*configVersion\s*=' -and $t -match '\[nightlordChances\]') { return $t }
+    return $null
+}
+function Get-GroupGuide {
+    $t = Get-GroupFile 'nightreign_mod_setup.html' $env:NR_GUIDE_URL
+    if ($t -and $t -match '(?i)<html' -and $t -match 'Nightreign') { return $t }
     return $null
 }
 $asStyleFile = Join-Path $root 'ArmamentStyle.txt'
@@ -222,6 +242,15 @@ try {
     # Zips saved to Downloads (or wherever this Setup was opened from): offer to move them here
     foreach ($dl in @($launchedFrom, (Get-DownloadsFolder)) + @(Get-BrowserDownloadFolders) | Where-Object { $_ } | ForEach-Object { (Resolve-Path -LiteralPath $_).Path.TrimEnd('\', '/') } | Select-Object -Unique) {
         if ($dl -eq $root) { continue }
+        # The group key from Ken (group-access.txt, maybe saved as "group-access (1).txt"): newest one wins
+        $keyIn = Get-ChildItem -LiteralPath $dl -File -Filter 'group-access*.txt' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+        if ($keyIn) {
+            $keyHere = Join-Path $root 'group-access.txt'
+            if (-not (Test-Path -LiteralPath $keyHere) -or (Get-Item -LiteralPath $keyHere).LastWriteTime -lt $keyIn.LastWriteTime) {
+                Move-Item -LiteralPath $keyIn.FullName -Destination $keyHere -Force
+                Say 'Moved in the group key from Ken (group-access.txt).' Green
+            }
+        }
         $strays = @(Get-ChildItem -LiteralPath $dl -File -Filter '*.zip' -ErrorAction SilentlyContinue | Where-Object {
             # Only kinds this folder doesn't have yet, so a second copy of MMV never comes over
             $n = $_.Name; $kind = $zipKinds | Where-Object { $n -match $_.Pattern } | Select-Object -First 1
@@ -543,11 +572,17 @@ if ((Test-Path -LiteralPath $csDir) -and -not (Test-Path -LiteralPath (Join-Path
         Log 'Odds synced from GitHub'
     } else { Log 'GitHub not reachable or no group odds yet - kept the last odds' }
 }
+try {
+    $g = Get-GroupGuide
+    if ($g) { [System.IO.File]::WriteAllText((Join-Path $root 'Nightreign Mod Guide.html'), $g, (New-Object System.Text.UTF8Encoding($false))) }
+} catch {}
+if ($script:groupKeyProblem) { Log 'The group key (group-access.txt) was refused - ask Ken for a new one' }
 Log 'Starting game'
 Invoke-Item -LiteralPath (Join-Path $here 'MMV_Seamless.me3')
 '@
-    $fnText = ${function:Get-GroupOdds}.ToString()
-    $launcher = $launcher.Replace("`$log = Join-Path", "function Get-GroupOdds {$fnText}`n`$log = Join-Path")
+    $fnText = ''
+    foreach ($fn in @('Get-GroupKey', 'Get-GroupFile', 'Get-GroupOdds', 'Get-GroupGuide')) { $fnText += "function $fn {" + (Get-Item "function:$fn").ScriptBlock.ToString() + "}`n" }
+    $launcher = $launcher.Replace("`$log = Join-Path", "`$script:groupKeyProblem = `$false`n$fnText`$log = Join-Path")
     [System.IO.File]::WriteAllText((Join-Path $mmvDir $launcherName), ($launcher -replace "`r?`n", "`r`n"), (New-Object System.Text.UTF8Encoding($false)))
 
     # swap the new install into place, only now that everything above worked
@@ -577,6 +612,9 @@ Invoke-Item -LiteralPath (Join-Path $here 'MMV_Seamless.me3')
 
     # ---- 8. Desktop shortcut -----------------------------------------------
     Step 8 'Making the desktop shortcut'
+    $guide = Get-GroupGuide
+    $guidePath = Join-Path $root 'Nightreign Mod Guide.html'
+    if ($guide) { [System.IO.File]::WriteAllText($guidePath, $guide, (New-Object System.Text.UTF8Encoding($false))); Say 'Guide saved: Nightreign Mod Guide.html' Green }
 
     if ($IsWin) {
         $desk = [Environment]::GetFolderPath('Desktop')
@@ -592,12 +630,26 @@ Invoke-Item -LiteralPath (Join-Path $here 'MMV_Seamless.me3')
         $slnk.WorkingDirectory = $root
         $slnk.Description = 'Update the Nightreign mods (runs Setup)'
         $slnk.Save()
+        if (Test-Path -LiteralPath $guidePath) {
+            $glnk = $ws.CreateShortcut((Join-Path $desk 'Nightreign Mod Guide.lnk'))
+            $glnk.TargetPath = $guidePath
+            $glnk.Description = 'Our Nightreign mod guide (kept up to date by Setup and the game shortcut)'
+            $glnk.Save()
+            Say 'OK: "Nightreign Mod Guide" is on your desktop.' Green
+        }
         Say 'OK: "Nightreign (Modded)" and "Nightreign Mod Setup" are on your desktop.' Green
     } else {
         Say 'Skipped (not Windows).' Yellow
     }
 
     # ---- Done ---------------------------------------------------------------
+    if ($script:groupKeyProblem) {
+        Say ''
+        Say "Ken's GitHub refused the group key (group-access.txt). It has probably expired: ask Ken for a new one. The game still works; only odds sync and updates are paused." Yellow
+    } elseif (-not $guide -and -not (Get-GroupKey)) {
+        Say ''
+        Say "Couldn't reach Ken's GitHub, and there's no group key (group-access.txt) here. If Ken sent you one, save it to Downloads and run Setup again." Yellow
+    }
     Write-Host ''
     Write-Host '  DONE. Open Steam, then double-click "Nightreign (Modded)" on your desktop.' -ForegroundColor Green
     Write-Host '  Launching Nightreign from Steam still gives you the normal, unmodded game.' -ForegroundColor DarkGray
