@@ -145,7 +145,7 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--seam);font-fa
 <body>
 <div class="wrap">
 <header class="top">
-  <div class="eyebrow">NTRN:REF · For Ken, Pete, Dax &amp; Felix · Updated 26 Dec 2026</div>
+  <div class="eyebrow">NTRN:REF · For Ken, Pete, Dax &amp; Felix · Updated 27 Dec 2026</div>
   <h1>Nightreign <span>Mod Setup</span></h1>
   <p class="lede">Seamless Co-op plus More Map Variations, with our own Deep of Night odds. Same Nightfarers, same relics, a much bigger pool of things that want you dead. Set it up once with one script, then <b>every session is one double-click</b>. Your normal game stays untouched: launch from Steam like always and you're playing vanilla.</p>
   <div class="facts-strip">
@@ -192,7 +192,7 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--seam);font-fa
       <ul>
         <li><code>MMV + Weapons: … [game data a9a534]</code></li>
         <li><code>PoI Variations: Some PoI Variations - MMV and Weapons Mod Merge 809 1.9.8 …</code></li>
-        <li><code>Chance Setter: … [settings fed7cd]</code></li>
+        <li><code>Chance Setter: … [settings 719101]</code></li>
       </ul></li>
     <li><b>Double-click <code>Merge Item Text.bat</code></b> in Downloads (Windows warning: <b>More info → Run anyway</b>). It should end with <code>DONE. Combined text [text bc9f36]</code> and <code>Group key saved.</code></li>
   </ol>
@@ -374,13 +374,13 @@ load_early = true</pre><button data-copy="c-me3">Copy</button></div>
     <tbody>
       <tr><td>Nightlords</td><td>Straghess, Fulghor, Libra 15 · Gladius, Gnoster 11 · Adel, Heolstor 10 · Harmonia 7 · Maris, Caligo 3</td></tr>
       <tr><td>Everdark</td><td>60% for all eight that have one</td></tr>
-      <tr><td>Maps</td><td>Great Hollow 30 · Shrouded City 19 · Standard, Crater, Rotted Woods 14 · Mountaintop 9</td></tr>
+      <tr><td>Maps</td><td>Shrouded City 22 · Standard, Crater, Rotted Woods 17 · Great Hollow 15 · Mountaintop 12</td></tr>
       <tr><td>Kept at author defaults</td><td>Mystery Nightlord and missing map info (10% each from depth 3); no repeat of the Nightlord you last reached; drought protection after 3 Standard maps</td></tr>
     </tbody>
   </table></div>
   <p class="muted">Raids and special events come with the map pattern, so the Shifting Earth-heavy map odds and the Gladius/Gnoster nudge give us more of them. They can't be targeted directly.</p>
   <h3>How the odds stay in sync</h3>
-  <p>The group file lives in Ken's private GitHub repo. The desktop shortcut pulls it with the group key (<code>group-access.txt</code>) before every launch (5 seconds at most; offline, it keeps your last copy). The Chance Setter line Setup prints ends with a settings code, like <code>[settings fed7cd]</code>. Same code means same odds. GitHub can take a few minutes to serve a change, so Ken pushes changes before the session, not mid-lobby.</p>
+  <p>The group file lives in Ken's private GitHub repo. The desktop shortcut pulls it with the group key (<code>group-access.txt</code>) before every launch (5 seconds at most; offline, it keeps your last copy). The Chance Setter line Setup prints ends with a settings code, like <code>[settings 719101]</code>. Same code means same odds. GitHub can take a few minutes to serve a change, so Ken pushes changes before the session, not mid-lobby.</p>
   <div class="note"><b class="tag">Experimenting</b>Want to try your own odds solo? Put an empty file called <code>KeepMyOdds.txt</code> next to Setup, edit <code>ChanceSetter.ini</code> there, and run Setup. Delete <code>KeepMyOdds.txt</code> to go back to the group odds.</div>
 </section>
 
