@@ -109,7 +109,7 @@ $csStage = Join-Path $root '_chancesetter_tmp'
 $csIni = Join-Path $root 'ChanceSetter.ini'
 $asStage = Join-Path $root '_armament_tmp'
 $pvStage = Join-Path $root '_poi_tmp'
-$rrStage = Join-Path $root '_fate_tmp'
+$rrStage = Join-Path $root '_triple_tmp'
 $keepOdds = Join-Path $root 'KeepMyOdds.txt'
 $launcherName = 'Launch Nightreign (Modded).bat'
 
@@ -174,7 +174,7 @@ $asStyleFile = Join-Path $root 'ArmamentStyle.txt'
 $asStyles = @('letters_numbers_long', 'letters_numbers_short', 'letters_long', 'letters_short', 'numbers_long', 'numbers_short')
 $final = Join-Path $root 'MMV'
 $launchName = 'MMV_Seamless.me3'
-$rrPattern = 'second.?fate|relic.?reroll'
+$rrPattern = 'triple.?or.?nothing|relic.?reroll'
 
 function Cleanup {
     foreach ($p in @($stage, $scStage, $csStage, $asStage, $pvStage, $rrStage)) {
@@ -256,7 +256,7 @@ try {
         $strays = @(Get-ChildItem -LiteralPath $dl -File -Filter '*.zip' -ErrorAction SilentlyContinue | Where-Object {
             # Only kinds this folder doesn't have yet, so a second copy of MMV never comes over
             $n = $_.Name; $kind = $zipKinds | Where-Object { $n -match $_.Pattern } | Select-Object -First 1
-            # (Second Fate is our own file, so a newer version of it from Ken does come over)
+            # (Triple or Nothing is our own file, so a newer version of it from Ken does come over)
             ($kind -and -not @(Get-ChildItem -LiteralPath $root -File -Filter '*.zip' | Where-Object { $_.Name -match $kind.Pattern }).Count) -or
                 ($n -match $rrPattern -and -not (Test-Path -LiteralPath (Join-Path $root $n)))
         })
@@ -307,7 +307,7 @@ try {
         Say 'On its Files tab, use the SECOND Manual download button (the 7.8 MB "MMV and Weapons Mod Merge" file).' Yellow
     }
 
-    # Group add-on: Second Fate, our own mod. Ken sends the zip on LINE; it being here turns it on.
+    # Group add-on: Triple or Nothing, our own mod. Ken sends the zip on LINE; it being here turns it on.
     $rrZip = $all | Where-Object { $_.Extension -eq '.zip' -and $_.Name -match $rrPattern } | Sort-Object LastWriteTime -Descending | Select-Object -First 1
 
     $missing = @()
@@ -364,7 +364,7 @@ try {
         Say 'Carrying on without it for now.' DarkGray
     }
 
-    if ($rrZip) { Say "Second Fate:   $($rrZip.Name)" }
+    if ($rrZip) { Say "Triple or Nothing: $($rrZip.Name)" }
 
     $needBytes = [int64]($mmvZip.Length * 2.5) + 300MB
     $free = $null
@@ -412,7 +412,7 @@ try {
     Say 'OK' Green
 
     # ---- 5. Seamless into mod\SeamlessCoop --------------------------------
-    Step 5 ('Adding Seamless Co-op' + $(if ($pvZip) { ', PoI Variations' } else { '' }) + $(if ($csZip) { ', Chance Setter' } else { '' }) + $(if ($asZip) { ', Armament Scaling' } else { '' }) + $(if ($rrZip) { ', Second Fate' } else { '' }))
+    Step 5 ('Adding Seamless Co-op' + $(if ($pvZip) { ', PoI Variations' } else { '' }) + $(if ($csZip) { ', Chance Setter' } else { '' }) + $(if ($asZip) { ', Armament Scaling' } else { '' }) + $(if ($rrZip) { ', Triple or Nothing' } else { '' }))
 
     [System.IO.Compression.ZipFile]::ExtractToDirectory($scZip.FullName, $scStage)
     $dll = Get-ChildItem -LiteralPath $scStage -Recurse -Filter 'nrsc.dll' -File | Select-Object -First 1
@@ -508,12 +508,12 @@ try {
         Say "Weapon scaling added ($asStyle)." Green
     }
 
-    # ---- 5e. Second Fate (group add-on, our own mod) ----------------------
+    # ---- 5e. Triple or Nothing (group add-on, our own mod) ----------------------
     $rrHash = $null
     if ($rrZip) {
         [System.IO.Compression.ZipFile]::ExtractToDirectory($rrZip.FullName, $rrStage)
-        $rrDll = Get-ChildItem -LiteralPath $rrStage -Recurse -File | Where-Object { $_.Name -match '^(SecondFate|RelicReroll)\.dll$' } | Select-Object -First 1
-        if (-not $rrDll) { Fail "The Second Fate zip isn't right. Ask Ken to send it again." }
+        $rrDll = Get-ChildItem -LiteralPath $rrStage -Recurse -File | Where-Object { $_.Name -match '^(TripleOrNothing|RelicReroll)\.dll$' } | Select-Object -First 1
+        if (-not $rrDll) { Fail "The Triple or Nothing zip isn't right. Ask Ken to send it again." }
         $rrTarget = Join-Path (Join-Path $mmvDir 'dll') 'RelicReroll'
         New-Item -ItemType Directory -Force -Path $rrTarget | Out-Null
         Copy-Item -Path (Join-Path $rrDll.DirectoryName '*') -Destination $rrTarget -Recurse -Force
@@ -529,7 +529,7 @@ try {
             if (Test-Path -LiteralPath $from) { Copy-Item -LiteralPath $from -Destination $rrTarget -Recurse -Force }
         }
         $rrHash = (Get-FileHash -LiteralPath (Join-Path $rrTarget 'RelicReroll.dll') -Algorithm SHA256).Hash.Substring(0, 6).ToLower()
-        Say 'Second Fate added.' Green
+        Say 'Triple or Nothing added.' Green
     }
 
     # ---- 5d. Overrides: files in "Overrides" go over everything else ---------
@@ -718,7 +718,7 @@ Invoke-Item -LiteralPath (Join-Path $here 'MMV_Seamless.me3')
         }
         Write-Host "    Weapon scaling: $asLine"
     }
-    if ($rrZip) { Write-Host "    Second Fate:   $($rrZip.BaseName)   [fate $rrHash]" }
+    if ($rrZip) { Write-Host "    Triple or Nothing: $($rrZip.BaseName)   [triple $rrHash]" }
     Write-Host ''
     Write-Host '  Keep the .zip files in this folder. Setup needs them if you ever run it again.' -ForegroundColor DarkGray
 }
