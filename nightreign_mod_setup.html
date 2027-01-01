@@ -164,6 +164,7 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--seam);font-fa
   <button data-target="setup">Setup</button>
   <button data-target="session">Each session</button>
   <button data-target="relic-colors">Relic colors</button>
+  <button data-target="relic-rerolls">Triple or Nothing</button>
   <button data-target="weapons">Weapons upgrade</button>
   <button data-target="odds">Deep of Night odds</button>
   <button data-target="trouble">Troubleshooting</button>
@@ -174,7 +175,7 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--seam);font-fa
 
 <section id="new">
   <h2><small>Already set up · about 5 minutes</small>New since 24 Dec</h2>
-  <p><b>1 Jan: Triple or Nothing.</b> Something we made ourselves. Ken will show you once it's in. If you did the December steps already, this is all you need:</p>
+  <p><b>1 Jan: Triple or Nothing.</b> Reroll one effect on a random relic for murk, right on the relic screen. <a href="javascript:void(0)" data-target="relic-rerolls">How it works</a>. If you did the December steps already, this is all you need:</p>
   <ol class="newsteps">
     <li><b>Close Nightreign.</b></li>
     <li><b>Save <code>Triple or Nothing.zip</code></b> from LINE to your <b>Downloads</b> folder. <b>Leave it zipped.</b></li>
@@ -359,6 +360,39 @@ load_early = true</pre><button data-copy="c-me3">Copy</button></div>
   <p class="muted">This is the mod author's own key, from the <a href="https://www.nexusmods.com/eldenringnightreign/mods/809" target="_blank" rel="noopener">Some PoI Variations page</a>.</p>
 </section>
 
+<section id="relic-rerolls">
+  <h2><small>Relic rerolls · our own mod</small>Triple or Nothing</h2>
+  <p>Pick one effect on a random relic and pay murk to replace it with another random one. <b>You can only get what the game can already roll on that relic.</b> No new effects, no stronger numbers, no changed odds tables.</p>
+  <h3>How to do it</h3>
+  <ol>
+    <li>At Roundtable Hold, open the relic screen and highlight an equipped relic.</li>
+    <li>Press <b>Options</b> (PlayStation) or <b>Menu</b> (Xbox). You need a controller.</li>
+    <li>Pick an effect, then <b>hold Cross</b> (<b>A</b> on Xbox) to pay and reroll it.</li>
+  </ol>
+  <h3>What it costs</h3>
+  <p>Triple the shop price of one flatstone of that kind, for each effect you reroll.</p>
+  <div class="tbl"><table style="min-width:0">
+    <thead><tr><th>Relic</th><th>One flatstone</th><th>One reroll</th></tr></thead>
+    <tbody>
+      <tr><td>Regular</td><td>600 murk</td><td><b>1,800 murk</b></td></tr>
+      <tr><td>Deep</td><td>1,800 murk</td><td><b>5,400 murk</b></td></tr>
+    </tbody>
+  </table></div>
+  <h3>The rules</h3>
+  <ul>
+    <li><b>Random relics only.</b> Relics with set effects, like the ones from Nightlords and Remembrances, can't be rerolled.</li>
+    <li><b>Same lists, same weights.</b> The new effect is drawn from the game's own list for that relic, with the game's own chances.</li>
+    <li><b>Only the effect you pick changes.</b> The others stay, and so do the relic's color, type and number of effects.</li>
+    <li><b>Curses come as a pair.</b> A Deep effect with a curse gets a new cursed effect and a new curse. One without a curse stays curse-free.</li>
+    <li><b>No illegal combinations.</b> Effects the game won't put together are left out, and the finished relic is checked before you're charged.</li>
+    <li><b>Always a change.</b> You never get the same effect back.</li>
+    <li><b>It's final.</b> No undo, like any purchase.</li>
+  </ul>
+  <div class="note"><b class="tag">What is different</b>The choosing. The game only ever hands you a whole new relic, while this lets you keep two good effects and reroll the third. Every result is a relic the game could have given you, but you can get to a great one faster than by luck alone. The murk price is what keeps that in check.</div>
+  <p class="muted">It's still a gamble. Even the most common effects come up about 1 time in 190 on a regular relic, 1 in 50 for a Deep effect without a curse, and 1 in 37 for one with a curse.</p>
+  <p class="muted">The game keeps effects in its own order, so a new effect can sit in a different row when you look at the relic later. Your modded save is backed up before your first reroll each time you play, in <code>MMV\dll\RelicReroll\backups</code>.</p>
+</section>
+
 <section id="weapons">
   <h2><small>Our build since Dec 2026</small>Weapons upgrade</h2>
   <p>The MMV team publishes an official <b>More Map Variations and Weapons Mod Merge</b> build. It's MMV plus TerraMag's Dark Souls 3 and Shadow of the Erdtree weapons and talismans. TerraMag is on the MMV team, and it's the only add-on they support. We all play on it now, and Some PoI Variations needs it.</p>
@@ -409,6 +443,7 @@ load_early = true</pre><button data-copy="c-me3">Copy</button></div>
     <div><span class="sym">Settings codes don't match</span><span>Close the game and relaunch from the shortcut, which pulls the group odds. Still different? Check for a <code>KeepMyOdds.txt</code> next to Setup, then run Setup again.</span></div>
     <div><span class="sym">Game data codes don't match</span><span>Check the MMV line says <code>MMV + Weapons</code> and that the <code>PoI Variations</code> line is there. If one is missing, put that zip in the mods folder and run Setup again. Co-op with different game data can desync or crash.</span></div>
     <div><span class="sym">Is Chance Setter even working?</span><span>Open the newest log in <code>MMV\dll\logs</code> after a Deep of Night roll. “Nightlord patch succeeded” and “Map patch succeeded” mean it did its job.</span></div>
+    <div><span class="sym">No reroll prompt on the relic screen</span><span>It only shows at Roundtable Hold, with a controller. Still nothing? Check that Setup printed a <code>Triple or Nothing</code> line. If not, save Ken's zip to Downloads and run Setup again. After a game patch it switches itself off until Ken sends a new version.</span></div>
     <div><span class="sym">“Ken's GitHub refused the group key”</span><span>The key was deleted or replaced. Ken sends a new key (a new <code>Merge Item Text.bat</code> or <code>group-access.txt</code>): run the merge file, or save the key file to Downloads and run Nightreign Mod Setup. The game works fine meanwhile; only odds sync and updates pause.</span></div>
     <div><span class="sym">Everdark bosses missing</span><span>Seamless pulls the Everdark rotation from GitHub. Check that GitHub isn't blocked on your network.</span></div>
   </div>
