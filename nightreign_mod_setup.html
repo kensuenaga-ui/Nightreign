@@ -145,7 +145,7 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--seam);font-fa
 <body>
 <div class="wrap">
 <header class="top">
-  <div class="eyebrow">NTRN:REF · For Ken, Pete, Dax &amp; Felix · Updated 29 Dec 2026</div>
+  <div class="eyebrow">NTRN:REF · For Ken, Pete, Dax &amp; Felix · Updated 1 Jan 2027</div>
   <h1>Nightreign <span>Mod Setup</span></h1>
   <p class="lede">Seamless Co-op plus More Map Variations, with our own Deep of Night odds. Same Nightfarers, same relics, a much bigger pool of things that want you dead. Set it up once with one script, then <b>every session is one double-click</b>. Your normal game stays untouched: launch from Steam like always and you're playing vanilla.</p>
   <div class="facts-strip">
@@ -156,7 +156,7 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--seam);font-fa
   </div>
 </header>
 
-<a class="newbar" href="javascript:void(0)" data-target="new"><b>New since 24 Dec</b> Relic details + weapon scaling together, remade churches, forts and camps, our Deep of Night odds →</a>
+<a class="newbar" href="javascript:void(0)" data-target="new"><b>New 1 Jan</b> Reroll a relic effect for murk. Also since 24 Dec: relic details + weapon scaling together, remade churches, forts and camps, our Deep of Night odds →</a>
 
 <nav class="runes" aria-label="Sections">
   <button data-target="new">New</button>
@@ -164,6 +164,7 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--seam);font-fa
   <button data-target="setup">Setup</button>
   <button data-target="session">Each session</button>
   <button data-target="relic-colors">Relic colors</button>
+  <button data-target="relic-rerolls">Relic rerolls</button>
   <button data-target="weapons">Weapons upgrade</button>
   <button data-target="odds">Deep of Night odds</button>
   <button data-target="trouble">Troubleshooting</button>
@@ -174,10 +175,17 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--seam);font-fa
 
 <section id="new">
   <h2><small>Already set up · about 5 minutes</small>New since 24 Dec</h2>
+  <p><b>1 Jan: Relic rerolls.</b> Swap one effect on a random relic for another, for murk, right on the relic screen. <a href="javascript:void(0)" data-target="relic-rerolls">How it works</a>. If you did the December steps already, this is all you need:</p>
+  <ol class="newsteps">
+    <li><b>Close Nightreign.</b></li>
+    <li><b>Save <code>Relic Reroll 1.1.zip</code></b> from LINE to your Downloads folder. Don't unzip it.</li>
+    <li><b>Double-click “Nightreign Mod Setup”</b> on your desktop and press <b>Enter</b> at every question. It updates itself and moves the zip in.</li>
+    <li><b>Screenshot the last lines</b> for The Terror of Tana. There's a new one: <code>Relic Reroll: … [reroll ba89cf]</code></li>
+  </ol>
   <p><b>25 Dec: Some PoI Variations.</b> The regular churches, forts and camps are remade, with new layouts, extra enemies and a mini boss at each one. The fort gates are open now. It changes game data, so all of us need it.</p>
   <p><b>24 Dec: Chance Setter</b> for our own <a href="javascript:void(0)" data-target="odds">Deep of Night odds</a>: more Straghess, Fulghor and Libra, barely any Maris or Caligo, Shifting Earth more often, Everdark 50% (60% until 29 Dec), and never the same Nightlord twice in a row.</p>
   <p><b>26 Dec: relic details + weapon scaling together.</b> Relic explanations (from PoI Variations) and weapon scaling under weapon names now show at the same time, built on your own PC. Plus a private group key, so this guide and our odds stay off the public internet.</p>
-  <div class="note stop"><b class="tag">Only this</b>Ignore any older instructions in The Terror of Tana. Do only these steps, in this order.</div>
+  <div class="note stop"><b class="tag">December steps</b>Haven't done the December update yet? Do these, in this order, and ignore any older instructions in The Terror of Tana.</div>
   <ol class="newsteps">
     <li><b>Close Nightreign.</b></li>
     <li><b>Download from Nexus</b> (your own login; don't open, move or unzip anything). Skip any you already have in your nightreign-mods folder:
@@ -216,7 +224,7 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--seam);font-fa
   </div>
   <p>On top of that, <b>Some PoI Variations</b> remakes the regular Great Churches, Forts and Encampments and puts a mini boss at every point of interest. New night bosses include Malenia, Radahn, Maliketh, Godfrey, Messmer, Midra, Rellana, Rennala, Gael and Manus. Fortissax replaces Ancient Dragon. Seamless Co-op also unlocks every Everdark boss and Deep of Night without FromSoftware's servers, so we can run Deep of Night together.</p>
   <div class="note warn"><b class="tag">Relics</b>Anything earned in modded runs lands in the Seamless save, not your normal one. Deep of Night relics farmed here won't show up in vanilla. Depth and rank tracking under Seamless is unconfirmed until we try it.</div>
-  <p class="muted">Balance stays close to vanilla: the mod team rebalances rune rewards and HP for every added enemy. No god mode, no stat changes to Nightfarers or relics. PoI Variations makes some points of interest a bit easier and evens out their rewards.</p>
+  <p class="muted">Balance stays close to vanilla: the mod team rebalances rune rewards and HP for every added enemy. No god mode, no stat changes to Nightfarers or relic effects. PoI Variations makes some points of interest a bit easier and evens out their rewards.</p>
   <div class="note stop"><b class="tag">One rule</b>Never take the modded game into vanilla online matchmaking. Seamless keeps you off FromSoftware's servers on purpose. Launch from Steam normally whenever you want vanilla.</div>
 </section>
 
@@ -239,8 +247,8 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--seam);font-fa
   <div class="step">
     <div class="num">2</div>
     <div>
-      <h3>Make a folder and fill it with five files</h3>
-      <p>Make a folder at <code>\games\nightreign-mods</code> on whichever drive has about 12 GB free, for example <code>E:\games\nightreign-mods</code>. Not inside the Steam game folder, and not inside OneDrive. Then put these five files in it:</p>
+      <h3>Make a folder and fill it with six files</h3>
+      <p>Make a folder at <code>\games\nightreign-mods</code> on whichever drive has about 12 GB free, for example <code>E:\games\nightreign-mods</code>. Not inside the Steam game folder, and not inside OneDrive. Then put these six files in it:</p>
       <div class="tbl"><table>
         <thead><tr><th>File</th><th>Where from</th><th>Our version</th></tr></thead>
         <tbody>
@@ -248,10 +256,11 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--seam);font-fa
           <tr><td>Seamless Co-op <code>.zip</code></td><td><a href="https://www.nexusmods.com/eldenringnightreign/mods/3" target="_blank" rel="noopener">Nexus 3</a></td><td class="ver">1.1.3</td></tr>
           <tr><td>Chance Setter for Deep of Night <code>.zip</code></td><td><a href="https://www.nexusmods.com/eldenringnightreign/mods/735?tab=files" target="_blank" rel="noopener">Nexus 735</a>, the <b>“For use with Other Me3 Mods”</b> file</td><td class="ver">1.1</td></tr>
           <tr><td>Some PoI Variations <code>.zip</code></td><td><a href="https://www.nexusmods.com/eldenringnightreign/mods/809?tab=files" target="_blank" rel="noopener">Nexus 809</a>, the <b>“MMV and Weapons Mod Merge”</b> file (7.8 MB, the second one)</td><td class="ver">1.9.8</td></tr>
+          <tr><td><code>Relic Reroll 1.1.zip</code></td><td>Ken sends it on LINE</td><td class="ver">1.1</td></tr>
           <tr><td><code>Setup Nightreign Mods.bat</code> and <code>Merge Item Text.bat</code></td><td>Ken sends them on LINE</td><td class="ver">—</td></tr>
         </tbody>
       </table></div>
-      <p><b>Ken's two files:</b> save them straight from LINE into the folder. Run Setup first, then <code>Merge Item Text.bat</code>: it builds the combined relic + weapon text and saves our private group key (<code>group-access.txt</code>), which keeps the odds and Setup updates working. Keep both files to the group.</p>
+      <p><b>Ken's files:</b> save them straight from LINE into the folder. Run Setup first, then <code>Merge Item Text.bat</code>: it builds the combined relic + weapon text and saves our private group key (<code>group-access.txt</code>), which keeps the odds and Setup updates working. Keep all of them to the group.</p>
       <p><b>How to check you got the right one:</b> the version is in the filename. From MMV you want the Weapons build. Its name looks like <code>More Map Variations and Weapons Mod Merge 578 2.1.8.3 ….zip</code>. MMV's newest main file is a newer, different version (Daybreak 2.1.9), and its “Legacy Patch” is plain MMV 2.1.8.4. We don't use either, because PoI Variations is built for the Weapons build 2.1.8.3. The Seamless one should have <code>1.1.3</code> in its name the same way, and Chance Setter's starts with <code>Chance Setter (For use with Other Me3 Mods) 735 1.1</code>.</p>
       <p class="muted">Nexus needs a free account. Don't unzip anything; the script does that. If we ever move to newer versions, Ken says so in The Terror of Tana.</p>
       <div class="note warn"><b class="tag">Heads-up</b>The MMV team no longer officially supports Seamless. They've moved to their own Server Redirector. Seamless is what we use and it works for us, but don't take bug reports to the MMV team while running it.</div>
@@ -271,12 +280,13 @@ footer{margin-top:3rem;padding-top:1rem;border-top:1px solid var(--seam);font-fa
         <li>copies your relics and unlocks into the Seamless save, unless you already have one</li>
         <li>adds Some PoI Variations on top of the Weapons build</li>
         <li>adds Chance Setter and our group's <a href="javascript:void(0)" data-target="odds">Deep of Night odds</a></li>
+        <li>adds <a href="javascript:void(0)" data-target="relic-rerolls">Relic Reroll</a>, and keeps your button choice when you run Setup again</li>
         <li>checks Ken's GitHub for a newer Setup first and offers to update itself (Enter = yes)</li>
         <li>saves this guide as <b>Nightreign Mod Guide</b> on your desktop</li>
         <li>puts a <b>Nightreign Mod Setup</b> shortcut on your desktop for next time</li>
         <li>puts a <b>Nightreign (Modded)</b> shortcut on your desktop. Before each launch it fetches the group's latest odds from Ken's GitHub, so nobody has to update anything when the odds change.</li>
       </ul>
-      <p>At the end it prints four version lines. <b>Paste them in The Terror of Tana</b> on LINE so we can see we match.</p>
+      <p>At the end it prints our version lines. <b>Paste them in The Terror of Tana</b> on LINE so we can see we match.</p>
       <div class="note warn"><b class="tag">Windows warning</b>If Windows says “Windows protected your PC”, click <b>More info → Run anyway</b>. It does that for any script that came from the internet. The file is plain text, and you can open it in Notepad to read every line.</div>
     </div>
   </div>
@@ -350,6 +360,39 @@ load_early = true</pre><button data-copy="c-me3">Copy</button></div>
   <p class="muted">This is the mod author's own key, from the <a href="https://www.nexusmods.com/eldenringnightreign/mods/809" target="_blank" rel="noopener">Some PoI Variations page</a>.</p>
 </section>
 
+<section id="relic-rerolls">
+  <h2><small>Our own mod · since 1 Jan</small>Relic rerolls</h2>
+  <p>Pick one effect on a random relic and pay murk to replace it with another random one. <b>You can only get what the game can already roll on that relic.</b> No new effects, no stronger numbers, no changed odds tables.</p>
+  <h3>How to do it</h3>
+  <ol>
+    <li>At Roundtable Hold, open the relic screen and highlight an equipped relic.</li>
+    <li>Press <b>Options</b> (PlayStation) or <b>Menu</b> (Xbox). You need a controller.</li>
+    <li>Pick an effect, then <b>hold Cross</b> (<b>A</b> on Xbox) to pay and reroll it.</li>
+  </ol>
+  <h3>What it costs</h3>
+  <p>Triple the shop price of one flatstone of that kind, for each effect you reroll.</p>
+  <div class="tbl"><table style="min-width:0">
+    <thead><tr><th>Relic</th><th>One flatstone</th><th>One reroll</th></tr></thead>
+    <tbody>
+      <tr><td>Regular</td><td>600 murk</td><td><b>1,800 murk</b></td></tr>
+      <tr><td>Deep</td><td>1,800 murk</td><td><b>5,400 murk</b></td></tr>
+    </tbody>
+  </table></div>
+  <h3>The rules</h3>
+  <ul>
+    <li><b>Random relics only.</b> Relics with set effects, like the ones from Nightlords and Remembrances, can't be rerolled.</li>
+    <li><b>Same lists, same weights.</b> The new effect is drawn from the game's own list for that relic, with the game's own chances.</li>
+    <li><b>Only the effect you pick changes.</b> The others stay, and so do the relic's color, type and number of effects.</li>
+    <li><b>Curses come as a pair.</b> A Deep effect with a curse gets a new cursed effect and a new curse. One without a curse stays curse-free.</li>
+    <li><b>No illegal combinations.</b> Effects the game won't put together are left out, and the finished relic is checked before you're charged.</li>
+    <li><b>Always a change.</b> You never get the same effect back.</li>
+    <li><b>It's final.</b> No undo, like any purchase.</li>
+  </ul>
+  <div class="note"><b class="tag">What is different</b>The choosing. The game only ever hands you a whole new relic, while this lets you keep two good effects and reroll the third. Every result is a relic the game could have given you, but you can get to a great one faster than by luck alone. The murk price is what keeps that in check.</div>
+  <p class="muted">It's still a gamble. Even the most common effects come up about 1 time in 190 on a regular relic, 1 in 50 for a Deep effect without a curse, and 1 in 37 for one with a curse.</p>
+  <p class="muted">The game keeps effects in its own order, so a new effect can sit in a different row when you look at the relic later. Your modded save is backed up before your first reroll each time you play, in <code>MMV\dll\RelicReroll\backups</code>.</p>
+</section>
+
 <section id="weapons">
   <h2><small>Our build since Dec 2026</small>Weapons upgrade</h2>
   <p>The MMV team publishes an official <b>More Map Variations and Weapons Mod Merge</b> build. It's MMV plus TerraMag's Dark Souls 3 and Shadow of the Erdtree weapons and talismans. TerraMag is on the MMV team, and it's the only add-on they support. We all play on it now, and Some PoI Variations needs it.</p>
@@ -400,6 +443,7 @@ load_early = true</pre><button data-copy="c-me3">Copy</button></div>
     <div><span class="sym">Settings codes don't match</span><span>Close the game and relaunch from the shortcut, which pulls the group odds. Still different? Check for a <code>KeepMyOdds.txt</code> next to Setup, then run Setup again.</span></div>
     <div><span class="sym">Game data codes don't match</span><span>Check the MMV line says <code>MMV + Weapons</code> and that the <code>PoI Variations</code> line is there. If one is missing, put that zip in the mods folder and run Setup again. Co-op with different game data can desync or crash.</span></div>
     <div><span class="sym">Is Chance Setter even working?</span><span>Open the newest log in <code>MMV\dll\logs</code> after a Deep of Night roll. “Nightlord patch succeeded” and “Map patch succeeded” mean it did its job.</span></div>
+    <div><span class="sym">No reroll prompt on the relic screen</span><span>It only shows at Roundtable Hold, with a controller. Still nothing? Check that Setup printed a <code>Relic Reroll</code> line. If not, save Ken's zip to Downloads and run Setup again. After a game patch it switches itself off until Ken sends a new version.</span></div>
     <div><span class="sym">“Ken's GitHub refused the group key”</span><span>The key was deleted or replaced. Ken sends a new key (a new <code>Merge Item Text.bat</code> or <code>group-access.txt</code>): run the merge file, or save the key file to Downloads and run Nightreign Mod Setup. The game works fine meanwhile; only odds sync and updates pause.</span></div>
     <div><span class="sym">Everdark bosses missing</span><span>Seamless pulls the Everdark rotation from GitHub. Check that GitHub isn't blocked on your network.</span></div>
   </div>
