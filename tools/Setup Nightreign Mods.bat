@@ -29,7 +29,7 @@ exit /b
 
 $ErrorActionPreference = 'Stop'
 $IsWin = $env:OS -eq 'Windows_NT'
-$SetupVersion = '2026-12-26.1'
+$SetupVersion = '2027-01-01.1'
 try { $Host.UI.RawUI.WindowTitle = 'Nightreign Mod Setup' } catch {}
 
 function Say($msg, $color = 'Gray') { Write-Host $msg -ForegroundColor $color }
@@ -109,6 +109,7 @@ $csStage = Join-Path $root '_chancesetter_tmp'
 $csIni = Join-Path $root 'ChanceSetter.ini'
 $asStage = Join-Path $root '_armament_tmp'
 $pvStage = Join-Path $root '_poi_tmp'
+$rrStage = Join-Path $root '_reroll_tmp'
 $keepOdds = Join-Path $root 'KeepMyOdds.txt'
 $launcherName = 'Launch Nightreign (Modded).bat'
 
@@ -173,9 +174,10 @@ $asStyleFile = Join-Path $root 'ArmamentStyle.txt'
 $asStyles = @('letters_numbers_long', 'letters_numbers_short', 'letters_long', 'letters_short', 'numbers_long', 'numbers_short')
 $final = Join-Path $root 'MMV'
 $launchName = 'MMV_Seamless.me3'
+$rrPattern = 'relic.?reroll'
 
 function Cleanup {
-    foreach ($p in @($stage, $scStage, $csStage, $asStage, $pvStage)) {
+    foreach ($p in @($stage, $scStage, $csStage, $asStage, $pvStage, $rrStage)) {
         if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Recurse -Force -ErrorAction SilentlyContinue }
     }
 }
@@ -254,7 +256,9 @@ try {
         $strays = @(Get-ChildItem -LiteralPath $dl -File -Filter '*.zip' -ErrorAction SilentlyContinue | Where-Object {
             # Only kinds this folder doesn't have yet, so a second copy of MMV never comes over
             $n = $_.Name; $kind = $zipKinds | Where-Object { $n -match $_.Pattern } | Select-Object -First 1
-            $kind -and -not @(Get-ChildItem -LiteralPath $root -File -Filter '*.zip' | Where-Object { $_.Name -match $kind.Pattern }).Count
+            # (Relic Reroll is our own file, so a newer version of it from Ken does come over)
+            ($kind -and -not @(Get-ChildItem -LiteralPath $root -File -Filter '*.zip' | Where-Object { $_.Name -match $kind.Pattern }).Count) -or
+                ($n -match $rrPattern -and -not (Test-Path -LiteralPath (Join-Path $root $n)))
         })
         if ($strays.Count) {
             Say "Found mod downloads in $($dl):" Yellow
@@ -302,6 +306,9 @@ try {
         Say 'Found Some PoI Variations, but not the "MMV and Weapons Mod Merge" file. That one would remove MMV, so it is skipped.' Yellow
         Say 'On its Files tab, use the SECOND Manual download button (the 7.8 MB "MMV and Weapons Mod Merge" file).' Yellow
     }
+
+    # Group add-on: Relic Reroll, our own mod. Ken sends the zip on LINE; it being here turns it on.
+    $rrZip = $all | Where-Object { $_.Extension -eq '.zip' -and $_.Name -match $rrPattern } | Sort-Object LastWriteTime -Descending | Select-Object -First 1
 
     $missing = @()
     if (-not $mmvZip) { $missing += '  - More Map Variations  (nexusmods.com/eldenringnightreign/mods/578)' }
@@ -357,6 +364,8 @@ try {
         Say 'Carrying on without it for now.' DarkGray
     }
 
+    if ($rrZip) { Say "Relic Reroll:  $($rrZip.Name)" }
+
     $needBytes = [int64]($mmvZip.Length * 2.5) + 300MB
     $free = $null
     try { $free = (Get-Item -LiteralPath $root).PSDrive.Free } catch {}
@@ -386,7 +395,7 @@ try {
     Step 4 'Extracting More Map Variations (about a minute)'
 
     Cleanup
-    if ($IsWin) { foreach ($z in @($mmvZip, $scZip, $csZip, $asZip, $pvZip)) { if ($z) { Unblock-File -LiteralPath $z.FullName } } }
+    if ($IsWin) { foreach ($z in @($mmvZip, $scZip, $csZip, $asZip, $pvZip, $rrZip)) { if ($z) { Unblock-File -LiteralPath $z.FullName } } }
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     [System.IO.Compression.ZipFile]::ExtractToDirectory($mmvZip.FullName, $stage)
 
@@ -403,7 +412,7 @@ try {
     Say 'OK' Green
 
     # ---- 5. Seamless into mod\SeamlessCoop --------------------------------
-    Step 5 ('Adding Seamless Co-op' + $(if ($pvZip) { ', PoI Variations' } else { '' }) + $(if ($csZip) { ', Chance Setter' } else { '' }) + $(if ($asZip) { ', Armament Scaling' } else { '' }))
+    Step 5 ('Adding Seamless Co-op' + $(if ($pvZip) { ', PoI Variations' } else { '' }) + $(if ($csZip) { ', Chance Setter' } else { '' }) + $(if ($asZip) { ', Armament Scaling' } else { '' }) + $(if ($rrZip) { ', Relic Reroll' } else { '' }))
 
     [System.IO.Compression.ZipFile]::ExtractToDirectory($scZip.FullName, $scStage)
     $dll = Get-ChildItem -LiteralPath $scStage -Recurse -Filter 'nrsc.dll' -File | Select-Object -First 1
@@ -499,6 +508,25 @@ try {
         Say "Weapon scaling added ($asStyle)." Green
     }
 
+    # ---- 5e. Relic Reroll into dll\RelicReroll (group add-on, our own mod) ----
+    $rrHash = $null
+    if ($rrZip) {
+        [System.IO.Compression.ZipFile]::ExtractToDirectory($rrZip.FullName, $rrStage)
+        $rrDll = Get-ChildItem -LiteralPath $rrStage -Recurse -Filter 'RelicReroll.dll' -File | Select-Object -First 1
+        if (-not $rrDll) { Fail 'No RelicReroll.dll inside the Relic Reroll zip. Ask Ken to send it again.' }
+        $rrTarget = Join-Path (Join-Path $mmvDir 'dll') 'RelicReroll'
+        New-Item -ItemType Directory -Force -Path $rrTarget | Out-Null
+        Copy-Item -Path (Join-Path $rrDll.DirectoryName '*') -Destination $rrTarget -Recurse -Force
+        # Keep your own button choice and the save backups it made
+        $rrOld = Join-Path (Join-Path $final 'dll') 'RelicReroll'
+        foreach ($keep in @('RelicReroll.ini', 'backups')) {
+            $from = Join-Path $rrOld $keep
+            if (Test-Path -LiteralPath $from) { Copy-Item -LiteralPath $from -Destination $rrTarget -Recurse -Force }
+        }
+        $rrHash = (Get-FileHash -LiteralPath (Join-Path $rrTarget 'RelicReroll.dll') -Algorithm SHA256).Hash.Substring(0, 6).ToLower()
+        Say 'Relic Reroll added.' Green
+    }
+
     # ---- 5d. Overrides: files in "Overrides" go over everything else ---------
     # For per-person text tweaks (like a combined item text file). Game data is never taken
     # from here, so co-op can't be thrown out of sync by it.
@@ -544,6 +572,14 @@ load_early = true
 [[natives]]
 path = 'dll/ChanceSetter/ChanceSetter.dll'
 load_early = true
+'@
+    }
+    if ($rrZip) {
+        $toml += @'
+
+
+[[natives]]
+path = 'dll/RelicReroll/RelicReroll.dll'
 '@
     }
     [System.IO.File]::WriteAllText((Join-Path $mmvDir $launchName), ($toml -replace "`r?`n", "`r`n"), (New-Object System.Text.UTF8Encoding($false)))
@@ -677,6 +713,7 @@ Invoke-Item -LiteralPath (Join-Path $here 'MMV_Seamless.me3')
         }
         Write-Host "    Weapon scaling: $asLine"
     }
+    if ($rrZip) { Write-Host "    Relic Reroll:  $($rrZip.BaseName)   [reroll $rrHash]" }
     Write-Host ''
     Write-Host '  Keep the .zip files in this folder. Setup needs them if you ever run it again.' -ForegroundColor DarkGray
 }
