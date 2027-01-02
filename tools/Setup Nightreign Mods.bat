@@ -13,7 +13,7 @@ exit /b
 # What this does (nothing outside this list is touched):
 #   1. Checks the game is closed and this folder is a sensible place
 #   2. Finds the More Map Variations and Seamless Co-op zips. If both plain MMV and the
-#      Weapons Mod Merge build are here, it asks once; Enter keeps whatever you have now
+#      Weapons Mod Merge build are here, it always uses the Weapons build, like the whole group
 #   3. Backs up your Nightreign save into "Save Backups" in this folder
 #   4. Extracts More Map Variations into "MMV" in this folder
 #   5. Puts Seamless Co-op inside MMV's mod folder, plus Chance Setter if its zip is here
@@ -318,20 +318,15 @@ try {
     if (Test-Path -LiteralPath $marker) { $current = (Get-Content -LiteralPath $marker -Raw).Trim() }
     elseif (Test-Path -LiteralPath (Join-Path $final $launchName)) { $current = 'plain' }
 
-    # Both zips here: ask once. Enter / N always keeps what you have, so a re-run never switches by accident.
-    if ($mmvPlain -and $mmvMerge) {
-        if ($current -eq 'weapons') {
-            Say 'You are on MMV + Weapons. The plain MMV zip is here too.' Yellow
-            $mmvZip = if (Ask 'Switch BACK to plain MMV? Only say Y if the whole group is switching') { $mmvPlain } else { $mmvMerge }
-        } elseif ($current -eq 'none') {
-            Say 'Found both plain MMV and the Weapons build. The group plays MMV + Weapons.' Yellow
-            $mmvZip = if (AskYes 'Install MMV + Weapons, like the rest of the group?') { $mmvMerge } else { $mmvPlain }
-        } else {
-            Say 'You are on plain MMV. The Weapons build is here too.' Yellow
-            $mmvZip = if (Ask 'Switch to MMV + Weapons? Only say Y if the whole group is switching') { $mmvMerge } else { $mmvPlain }
+    # The group plays MMV + Weapons, so that zip always wins, whatever is installed now. No question to get wrong.
+    $mmvZip = if ($mmvMerge) { $mmvMerge } else { $mmvPlain }
+    if ($mmvPlain -and -not $mmvMerge) {
+        Say 'This is plain MMV. The group plays the "More Map Variations and Weapons Mod Merge" file (about 4 GB).' Yellow
+        Say 'With plain MMV you would see different enemies and items than the others.' Yellow
+        if (AskYes 'Open its download page and stop here?') {
+            try { Start-Process $zipKinds[0].Url } catch {}
+            Fail 'Under Optional files, get "More Map Variations and Weapons Mod Merge" (2.1.8.3), save it to Downloads, then run Setup again.'
         }
-    } else {
-        $mmvZip = if ($mmvPlain) { $mmvPlain } else { $mmvMerge }
     }
     $scZip = $all | Where-Object { $_.Extension -eq '.zip' -and $_.Name -match 'seamless' } | Sort-Object LastWriteTime -Descending | Select-Object -First 1
     # Optional add-on: Chance Setter for Deep of Night. Its zip being here turns it on.
@@ -405,6 +400,7 @@ try {
     }
 
     if ($rrZip) { Say "Triple or Nothing: $($rrZip.Name)" }
+    else { Say "Triple or Nothing is not here. Save Ken's zip to Downloads, then run Setup again." Yellow }
 
     $needBytes = [int64]($mmvZip.Length * 2.5) + 300MB
     $free = $null
@@ -793,6 +789,15 @@ Invoke-Item -LiteralPath (Join-Path $here 'MMV_Seamless.me3')
     }
     if ($rrZip) { Write-Host "    Triple or Nothing: $($rrZip.BaseName)   [triple $rrHash]" }
     if ($addOns.Count) { Write-Host "    Add-ons:       $($addOns -join ', ')" }
+    # Say it loudly when this isn't what the group plays
+    $lack = @()
+    if ($build -ne 'weapons') { $lack += 'MMV + Weapons' }
+    if (-not $pvZip) { $lack += 'Some PoI Variations' }
+    if (-not $csZip) { $lack += 'Chance Setter' }
+    if (-not $rrZip) { $lack += 'Triple or Nothing' }
+    Write-Host ''
+    if ($lack.Count) { Write-Host "  NOT the full group install. Missing: $($lack -join ', '). Save the zip to Downloads and run Setup again." -ForegroundColor Red }
+    else { Write-Host '  This is the full group install.' -ForegroundColor Green }
     Write-Host ''
     Write-Host '  Keep the .zip files in this folder. Setup needs them if you ever run it again.' -ForegroundColor DarkGray
 }
