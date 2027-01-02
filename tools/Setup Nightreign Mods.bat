@@ -30,7 +30,7 @@ exit /b
 
 $ErrorActionPreference = 'Stop'
 $IsWin = $env:OS -eq 'Windows_NT'
-$SetupVersion = '2027-01-02.2'
+$SetupVersion = '2027-01-02.3'
 try { $Host.UI.RawUI.WindowTitle = 'Nightreign Mod Setup' } catch {}
 
 function Say($msg, $color = 'Gray') { Write-Host $msg -ForegroundColor $color }
@@ -684,6 +684,14 @@ try {
     if ($g) { [System.IO.File]::WriteAllText((Join-Path $root 'Nightreign Mod Guide.html'), $g, (New-Object System.Text.UTF8Encoding($false))) }
 } catch {}
 if ($script:groupKeyProblem) { Log 'The group key (group-access.txt) was refused - ask Ken for a new one' }
+# Started again too soon after quitting, Mod Engine's launcher can get stuck without a game, and Steam then
+# shows Nightreign as running. So let a closing game finish, then clear any launcher left without one.
+for ($i = 0; $i -lt 20 -and (Get-Process -Name 'nightreign' -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Seconds 1 }
+if (-not (Get-Process -Name 'nightreign' -ErrorAction SilentlyContinue)) {
+    foreach ($p in @(Get-Process -Name 'me3-launcher' -ErrorAction SilentlyContinue)) {
+        try { if (((Get-Date) - $p.StartTime).TotalSeconds -gt 15) { Stop-Process -Id $p.Id -Force; Log 'Cleared a stuck Mod Engine launcher' } } catch {}
+    }
+}
 Log 'Starting game'
 Invoke-Item -LiteralPath (Join-Path $here 'MMV_Seamless.me3')
 '@
