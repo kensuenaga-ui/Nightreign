@@ -13,7 +13,7 @@ exit /b
 # What this does (nothing outside this list is touched):
 #   1. Checks the game is closed and this folder is a sensible place
 #   2. Finds the More Map Variations and Seamless Co-op zips. If both plain MMV and the
-#      Weapons Mod Merge build are here, it asks once; Enter keeps whatever you have now
+#      Weapons Mod Merge build are here, it always uses the Weapons build, like the whole group
 #   3. Backs up your Nightreign save into "Save Backups" in this folder
 #   4. Extracts More Map Variations into "MMV" in this folder
 #   5. Puts Seamless Co-op inside MMV's mod folder, plus Chance Setter if its zip is here
@@ -30,7 +30,7 @@ exit /b
 
 $ErrorActionPreference = 'Stop'
 $IsWin = $env:OS -eq 'Windows_NT'
-$SetupVersion = '2027-01-02.1'
+$SetupVersion = '2027-01-02.2'
 try { $Host.UI.RawUI.WindowTitle = 'Nightreign Mod Setup' } catch {}
 
 function Say($msg, $color = 'Gray') { Write-Host $msg -ForegroundColor $color }
@@ -184,6 +184,41 @@ function Cleanup {
         if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Recurse -Force -ErrorAction SilentlyContinue }
     }
 }
+# Put the finished install in place. The old one is only removed once the new one is there,
+# so if something still uses the folder (a half-closed game, for example) nothing is lost.
+function Swap-Install($new, $final) {
+    $old = "$final`_old"
+    if (Test-Path -LiteralPath $old) { Remove-Item -LiteralPath $old -Recurse -Force -ErrorAction SilentlyContinue }
+    if (Test-Path -LiteralPath $old) { $old = "$final`_old_" + (Get-Date -Format 'yyyyMMdd_HHmmss') }
+    if (-not (Test-Path -LiteralPath $final)) { Move-Item -LiteralPath $new -Destination $final; return }
+    $renamed = $false
+    try { Move-Item -LiteralPath $final -Destination $old -ErrorAction Stop; $renamed = $true } catch {}
+    if ($renamed) {
+        try { Move-Item -LiteralPath $new -Destination $final -ErrorAction Stop }
+        catch { $why = $_.Exception.Message; Move-Item -LiteralPath $old -Destination $final; throw $why }
+        Remove-Item -LiteralPath $old -Recurse -Force -ErrorAction SilentlyContinue
+        return
+    }
+    # The folder itself is held, often only by a leftover program that was started in it.
+    # If none of its files are in use, swap what is inside instead.
+    foreach ($f in Get-ChildItem -LiteralPath $final -Recurse -File -Force) {
+        try { $h = [System.IO.File]::Open($f.FullName, 'Open', 'Read', 'None'); $h.Close() }
+        catch { throw "Something is still using the mods ($($f.Name)). Close the game, or restart the PC, then run Setup again." }
+    }
+    New-Item -ItemType Directory -Path $old | Out-Null
+    $done = @()
+    try {
+        foreach ($i in Get-ChildItem -LiteralPath $final -Force) { Move-Item -LiteralPath $i.FullName -Destination $old -ErrorAction Stop; $done += $i.Name }
+        foreach ($i in Get-ChildItem -LiteralPath $new -Force) { Move-Item -LiteralPath $i.FullName -Destination $final -ErrorAction Stop }
+    } catch {
+        $why = $_.Exception.Message
+        foreach ($i in Get-ChildItem -LiteralPath $final -Force) { if ($done -contains $i.Name) { Remove-Item -LiteralPath $i.FullName -Recurse -Force -ErrorAction SilentlyContinue } }
+        foreach ($n in $done) { Move-Item -LiteralPath (Join-Path $old $n) -Destination $final -Force }
+        if (-not @(Get-ChildItem -LiteralPath $old -Force).Count) { Remove-Item -LiteralPath $old -Force -ErrorAction SilentlyContinue }
+        throw "$why Close the game, or restart the PC, then run Setup again."
+    }
+    Remove-Item -LiteralPath $old -Recurse -Force -ErrorAction SilentlyContinue
+}
 function Fail($msg) {
     Cleanup
     Write-Host ''
@@ -281,20 +316,17 @@ try {
     $marker = Join-Path $final 'installed_build.txt'
     $current = 'none'
     if (Test-Path -LiteralPath $marker) { $current = (Get-Content -LiteralPath $marker -Raw).Trim() }
-    elseif (Test-Path -LiteralPath $final) { $current = 'plain' }
+    elseif (Test-Path -LiteralPath (Join-Path $final $launchName)) { $current = 'plain' }
 
-    # Both zips here: ask once. Enter / N always keeps what you have, so a re-run never switches by accident.
-    if ($mmvPlain -and $mmvMerge) {
-        if ($current -eq 'weapons') {
-            Say 'You are on MMV + Weapons. The plain MMV zip is here too.' Yellow
-            $mmvZip = if (Ask 'Switch BACK to plain MMV? Only say Y if the whole group is switching') { $mmvPlain } else { $mmvMerge }
-        } else {
-            if ($current -eq 'plain') { Say 'You are on plain MMV. The Weapons build is here too.' Yellow }
-            else { Say 'Found both plain MMV and the Weapons build. The group plays MMV + Weapons.' Yellow }
-            $mmvZip = if (Ask 'Switch to MMV + Weapons? Only say Y if the whole group is switching') { $mmvMerge } else { $mmvPlain }
+    # The group plays MMV + Weapons, so that zip always wins, whatever is installed now. No question to get wrong.
+    $mmvZip = if ($mmvMerge) { $mmvMerge } else { $mmvPlain }
+    if ($mmvPlain -and -not $mmvMerge) {
+        Say 'This is plain MMV. The group plays the "More Map Variations and Weapons Mod Merge" file (about 4 GB).' Yellow
+        Say 'With plain MMV you would see different enemies and items than the others.' Yellow
+        if (AskYes 'Open its download page and stop here?') {
+            try { Start-Process $zipKinds[0].Url } catch {}
+            Fail 'Under Optional files, get "More Map Variations and Weapons Mod Merge" (2.1.8.3), save it to Downloads, then run Setup again.'
         }
-    } else {
-        $mmvZip = if ($mmvPlain) { $mmvPlain } else { $mmvMerge }
     }
     $scZip = $all | Where-Object { $_.Extension -eq '.zip' -and $_.Name -match 'seamless' } | Sort-Object LastWriteTime -Descending | Select-Object -First 1
     # Optional add-on: Chance Setter for Deep of Night. Its zip being here turns it on.
@@ -368,6 +400,7 @@ try {
     }
 
     if ($rrZip) { Say "Triple or Nothing: $($rrZip.Name)" }
+    else { Say "Triple or Nothing is not here. Save Ken's zip to Downloads, then run Setup again." Yellow }
 
     $needBytes = [int64]($mmvZip.Length * 2.5) + 300MB
     $free = $null
@@ -660,8 +693,7 @@ Invoke-Item -LiteralPath (Join-Path $here 'MMV_Seamless.me3')
     [System.IO.File]::WriteAllText((Join-Path $mmvDir $launcherName), ($launcher -replace "`r?`n", "`r`n"), (New-Object System.Text.UTF8Encoding($false)))
 
     # swap the new install into place, only now that everything above worked
-    if (Test-Path -LiteralPath $final) { Remove-Item -LiteralPath $final -Recurse -Force }
-    Move-Item -LiteralPath $mmvDir -Destination $final
+    Swap-Install $mmvDir $final
     Cleanup
     $launch = Join-Path $final $launchName
     Say "OK: MMV\$launchName" Green
@@ -757,6 +789,15 @@ Invoke-Item -LiteralPath (Join-Path $here 'MMV_Seamless.me3')
     }
     if ($rrZip) { Write-Host "    Triple or Nothing: $($rrZip.BaseName)   [triple $rrHash]" }
     if ($addOns.Count) { Write-Host "    Add-ons:       $($addOns -join ', ')" }
+    # Say it loudly when this isn't what the group plays
+    $lack = @()
+    if ($build -ne 'weapons') { $lack += 'MMV + Weapons' }
+    if (-not $pvZip) { $lack += 'Some PoI Variations' }
+    if (-not $csZip) { $lack += 'Chance Setter' }
+    if (-not $rrZip) { $lack += 'Triple or Nothing' }
+    Write-Host ''
+    if ($lack.Count) { Write-Host "  NOT the full group install. Missing: $($lack -join ', '). Save the zip to Downloads and run Setup again." -ForegroundColor Red }
+    else { Write-Host '  This is the full group install.' -ForegroundColor Green }
     Write-Host ''
     Write-Host '  Keep the .zip files in this folder. Setup needs them if you ever run it again.' -ForegroundColor DarkGray
 }
