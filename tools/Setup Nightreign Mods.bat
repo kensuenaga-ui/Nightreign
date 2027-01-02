@@ -19,6 +19,7 @@ exit /b
 #   5. Puts Seamless Co-op inside MMV's mod folder, plus Chance Setter if its zip is here
 #      (its settings live in ChanceSetter.ini next to this file, so they survive re-runs)
 #      and Armament Scaling and Information if its zip is here (style in ArmamentStyle.txt)
+#      and Ken's Triple or Nothing zip if it is here, with any add-ons inside it
 #   6. Writes the shared launch file MMV_Seamless.me3
 #   7. Copies your normal save to the Seamless save, only if you don't have one
 #   8. Puts a "Nightreign (Modded)" shortcut on your desktop. It starts a small launcher that
@@ -29,7 +30,7 @@ exit /b
 
 $ErrorActionPreference = 'Stop'
 $IsWin = $env:OS -eq 'Windows_NT'
-$SetupVersion = '2027-01-01.2'
+$SetupVersion = '2027-01-02.1'
 try { $Host.UI.RawUI.WindowTitle = 'Nightreign Mod Setup' } catch {}
 
 function Say($msg, $color = 'Gray') { Write-Host $msg -ForegroundColor $color }
@@ -174,6 +175,8 @@ $asStyleFile = Join-Path $root 'ArmamentStyle.txt'
 $asStyles = @('letters_numbers_long', 'letters_numbers_short', 'letters_long', 'letters_short', 'numbers_long', 'numbers_short')
 $final = Join-Path $root 'MMV'
 $launchName = 'MMV_Seamless.me3'
+$plainName = 'Without our add-ons.me3'
+$icoDir = Join-Path $root 'Icons'
 $rrPattern = 'triple.?or.?nothing|relic.?reroll'
 
 function Cleanup {
@@ -510,13 +513,14 @@ try {
 
     # ---- 5e. Triple or Nothing (group add-on, our own mod) ----------------------
     $rrHash = $null
+    $addOns = @()
     if ($rrZip) {
         [System.IO.Compression.ZipFile]::ExtractToDirectory($rrZip.FullName, $rrStage)
         $rrDll = Get-ChildItem -LiteralPath $rrStage -Recurse -File | Where-Object { $_.Name -match '^(TripleOrNothing|RelicReroll)\.dll$' } | Select-Object -First 1
         if (-not $rrDll) { Fail "The Triple or Nothing zip isn't right. Ask Ken to send it again." }
         $rrTarget = Join-Path (Join-Path $mmvDir 'dll') 'RelicReroll'
         New-Item -ItemType Directory -Force -Path $rrTarget | Out-Null
-        Copy-Item -Path (Join-Path $rrDll.DirectoryName '*') -Destination $rrTarget -Recurse -Force
+        Get-ChildItem -LiteralPath $rrDll.DirectoryName -File | ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $rrTarget -Force }
         if ($rrDll.Name -ne 'RelicReroll.dll') { Move-Item -LiteralPath (Join-Path $rrTarget $rrDll.Name) -Destination (Join-Path $rrTarget 'RelicReroll.dll') -Force }
         $rrIni = Join-Path $rrTarget 'RelicReroll.ini'
         if (-not (Test-Path -LiteralPath $rrIni)) {
@@ -530,6 +534,31 @@ try {
         }
         $rrHash = (Get-FileHash -LiteralPath (Join-Path $rrTarget 'RelicReroll.dll') -Algorithm SHA256).Hash.Substring(0, 6).ToLower()
         Say 'Triple or Nothing added.' Green
+        # The same zip can carry more of our own add-ons, each in its own folder: AddOns\Name\Name.dll
+        $addDir = Join-Path $rrDll.DirectoryName 'AddOns'
+        if (Test-Path -LiteralPath $addDir) {
+            foreach ($a in Get-ChildItem -LiteralPath $addDir -Directory | Where-Object { $_.Name -match '^[A-Za-z0-9]+$' } | Sort-Object Name) {
+                if (-not (Test-Path -LiteralPath (Join-Path $a.FullName "$($a.Name).dll"))) { Fail "The Triple or Nothing zip isn't right ($($a.Name)). Ask Ken to send it again." }
+                Copy-Item -LiteralPath $a.FullName -Destination (Join-Path $mmvDir 'dll') -Recurse -Force
+                $addOns += $a.Name
+                Say "$($a.Name) added." Green
+            }
+        }
+        # Desktop icons. They live next to Setup, so they stay when MMV is replaced
+        $icoFrom = Join-Path $rrDll.DirectoryName 'Icons'
+        if (Test-Path -LiteralPath $icoFrom) {
+            try {
+                New-Item -ItemType Directory -Force -Path $icoDir | Out-Null
+                Get-ChildItem -LiteralPath $icoFrom -File -Filter '*.ico' | ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $icoDir -Force }
+            } catch { Say 'The new desktop icons could not be copied. Everything else is fine.' Yellow }
+        }
+        # One code for everything in the zip, so one look tells us we match
+        if ($addOns.Count) {
+            $sums = (Get-FileHash -LiteralPath (Join-Path $rrTarget 'RelicReroll.dll') -Algorithm SHA256).Hash
+            foreach ($n in $addOns) { $sums += " $n " + (Get-FileHash -LiteralPath (Join-Path (Join-Path (Join-Path $mmvDir 'dll') $n) "$n.dll") -Algorithm SHA256).Hash }
+            $sha = [System.Security.Cryptography.SHA256]::Create()
+            $rrHash = ([BitConverter]::ToString($sha.ComputeHash([System.Text.Encoding]::ASCII.GetBytes($sums))) -replace '-', '').Substring(0, 6).ToLower()
+        }
     }
 
     # ---- 5d. Overrides: files in "Overrides" go over everything else ---------
@@ -579,6 +608,7 @@ path = 'dll/ChanceSetter/ChanceSetter.dll'
 load_early = true
 '@
     }
+    $plainToml = $toml
     if ($rrZip) {
         $toml += @'
 
@@ -587,7 +617,10 @@ load_early = true
 path = 'dll/RelicReroll/RelicReroll.dll'
 '@
     }
+    foreach ($n in $addOns) { $toml += "`n`n[[natives]]`npath = 'dll/$n/$n.dll'" }
     [System.IO.File]::WriteAllText((Join-Path $mmvDir $launchName), ($toml -replace "`r?`n", "`r`n"), (New-Object System.Text.UTF8Encoding($false)))
+    # The way back, without running Setup: the same game without any of our own add-ons
+    if ($rrZip) { [System.IO.File]::WriteAllText((Join-Path $mmvDir $plainName), ($plainToml -replace "`r?`n", "`r`n"), (New-Object System.Text.UTF8Encoding($false))) }
     [System.IO.File]::WriteAllText((Join-Path $mmvDir 'installed_build.txt'), $build)
 
     # The launcher the desktop shortcut runs: sync the group's odds, then start the game
@@ -665,11 +698,15 @@ Invoke-Item -LiteralPath (Join-Path $here 'MMV_Seamless.me3')
         $lnk.WorkingDirectory = $final
         $lnk.WindowStyle = 7
         $lnk.Description = 'Nightreign with Seamless Co-op + More Map Variations'
+        $ico = Join-Path $icoDir 'Nightreign.ico'
+        if (Test-Path -LiteralPath $ico) { $lnk.IconLocation = "$ico,0" }
         $lnk.Save()
         $slnk = $ws.CreateShortcut((Join-Path $desk 'Nightreign Mod Setup.lnk'))
         $slnk.TargetPath = Join-Path $root 'Setup Nightreign Mods.bat'
         $slnk.WorkingDirectory = $root
         $slnk.Description = 'Update the Nightreign mods (runs Setup)'
+        $ico = Join-Path $icoDir 'Setup.ico'
+        if (Test-Path -LiteralPath $ico) { $slnk.IconLocation = "$ico,0" }
         $slnk.Save()
         if (Test-Path -LiteralPath $guidePath) {
             $glnk = $ws.CreateShortcut((Join-Path $desk 'Nightreign Mod Guide.lnk'))
@@ -719,6 +756,7 @@ Invoke-Item -LiteralPath (Join-Path $here 'MMV_Seamless.me3')
         Write-Host "    Weapon scaling: $asLine"
     }
     if ($rrZip) { Write-Host "    Triple or Nothing: $($rrZip.BaseName)   [triple $rrHash]" }
+    if ($addOns.Count) { Write-Host "    Add-ons:       $($addOns -join ', ')" }
     Write-Host ''
     Write-Host '  Keep the .zip files in this folder. Setup needs them if you ever run it again.' -ForegroundColor DarkGray
 }
