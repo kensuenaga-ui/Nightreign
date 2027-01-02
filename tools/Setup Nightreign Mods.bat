@@ -176,6 +176,7 @@ $asStyles = @('letters_numbers_long', 'letters_numbers_short', 'letters_long', '
 $final = Join-Path $root 'MMV'
 $launchName = 'MMV_Seamless.me3'
 $plainName = 'Without our add-ons.me3'
+$icoDir = Join-Path $root 'Icons'
 $rrPattern = 'triple.?or.?nothing|relic.?reroll'
 
 function Cleanup {
@@ -543,6 +544,14 @@ try {
                 Say "$($a.Name) added." Green
             }
         }
+        # Desktop icons. They live next to Setup, so they stay when MMV is replaced
+        $icoFrom = Join-Path $rrDll.DirectoryName 'Icons'
+        if (Test-Path -LiteralPath $icoFrom) {
+            try {
+                New-Item -ItemType Directory -Force -Path $icoDir | Out-Null
+                Get-ChildItem -LiteralPath $icoFrom -File -Filter '*.ico' | ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $icoDir -Force }
+            } catch { Say 'The new desktop icons could not be copied. Everything else is fine.' Yellow }
+        }
         # One code for everything in the zip, so one look tells us we match
         if ($addOns.Count) {
             $sums = (Get-FileHash -LiteralPath (Join-Path $rrTarget 'RelicReroll.dll') -Algorithm SHA256).Hash
@@ -689,11 +698,15 @@ Invoke-Item -LiteralPath (Join-Path $here 'MMV_Seamless.me3')
         $lnk.WorkingDirectory = $final
         $lnk.WindowStyle = 7
         $lnk.Description = 'Nightreign with Seamless Co-op + More Map Variations'
+        $ico = Join-Path $icoDir 'Nightreign.ico'
+        if (Test-Path -LiteralPath $ico) { $lnk.IconLocation = "$ico,0" }
         $lnk.Save()
         $slnk = $ws.CreateShortcut((Join-Path $desk 'Nightreign Mod Setup.lnk'))
         $slnk.TargetPath = Join-Path $root 'Setup Nightreign Mods.bat'
         $slnk.WorkingDirectory = $root
         $slnk.Description = 'Update the Nightreign mods (runs Setup)'
+        $ico = Join-Path $icoDir 'Setup.ico'
+        if (Test-Path -LiteralPath $ico) { $slnk.IconLocation = "$ico,0" }
         $slnk.Save()
         if (Test-Path -LiteralPath $guidePath) {
             $glnk = $ws.CreateShortcut((Join-Path $desk 'Nightreign Mod Guide.lnk'))
