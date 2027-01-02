@@ -11,8 +11,3 @@ Place to host and update Nightreign documents
 - [Starting Armament Relic Compatibility](https://kensuenaga-ui.github.io/Nightreign/nightreign_starting_armament_relics.html)
 - [Rise Strategy Guide](https://kensuenaga-ui.github.io/Nightreign/nightreign_rise_guide.html)
 - [Recluse Cocktail Guide](https://kensuenaga-ui.github.io/Nightreign/nightreign_recluse_cocktail.html)
-- [Mod Setup Guide](https://kensuenaga-ui.github.io/Nightreign/nightreign_mod_setup.html)
-
-## Tools
-- [Setup Nightreign Mods.bat](tools/Setup%20Nightreign%20Mods.bat): one-click setup for Seamless Co-op + More Map Variations, plus Chance Setter and our group Deep of Night odds (plain MMV by default; asks before switching to or from the Weapons Mod Merge build). Put it in a folder with the mod zips and double-click. Download it with the download icon on the file page.
-- [ChanceSetter.ini](tools/ChanceSetter.ini): the group's Deep of Night odds for Chance Setter. The modded desktop shortcut pulls this file before every launch, so changes here reach everyone automatically.

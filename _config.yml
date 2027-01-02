@@ -1,0 +1,5 @@
+# Files that live in this repository but are not published on the website.
+# Setup and the launcher read them through the GitHub API, so they still work.
+exclude:
+  - nightreign_mod_setup.html
+  - tools
