@@ -581,14 +581,14 @@ try {
         }
         # It can also carry changed copies of MMV's own files: Files\Name\<path as in MMV\mod>. They go into their own
         # folder and me3 loads them over MMV's, which stay untouched. basis.txt names the MMV files they were made from
-        # ("<start of SHA256> <path>"). If MMV has changed since, the copy would bring back an old file, so it is left out.
+        # ("<start of SHA256> <path>", or "game <path>" for a game file that MMV has no copy of). If MMV has changed since, the copy would bring back an old file, so it is left out.
         $fileSums = ''
         $filesDir = Join-Path $rrDll.DirectoryName 'Files'
         if (Test-Path -LiteralPath $filesDir) {
             foreach ($a in Get-ChildItem -LiteralPath $filesDir -Directory | Where-Object { $_.Name -match '^[A-Za-z0-9]+$' } | Sort-Object Name) {
                 $basis = Join-Path $a.FullName 'basis.txt'
                 $lines = @()
-                if (Test-Path -LiteralPath $basis) { $lines = @(Get-Content -LiteralPath $basis | Where-Object { $_ -match '^[0-9a-fA-F]{16,64} \S' }) }
+                if (Test-Path -LiteralPath $basis) { $lines = @(Get-Content -LiteralPath $basis | Where-Object { $_ -match '^([0-9a-fA-F]{16,64}|game) \S' }) }
                 if (-not $lines.Count) { Fail "The Triple or Nothing zip isn't right ($($a.Name)). Ask Ken to send it again." }
                 $fits = $true
                 $sums = ''
@@ -597,7 +597,10 @@ try {
                     $new = Join-Path $a.FullName $rel
                     if ($rel -match '\.\.|regulation\.bin' -or -not (Test-Path -LiteralPath $new)) { Fail "The Triple or Nothing zip isn't right ($($a.Name)). Ask Ken to send it again." }
                     $own = Join-Path $modDir $rel
-                    if (-not (Test-Path -LiteralPath $own) -or -not (Get-FileHash -LiteralPath $own -Algorithm SHA256).Hash.StartsWith($want.ToUpper())) { $fits = $false; break }
+                    $have = Test-Path -LiteralPath $own
+                    if ($want -eq 'game') { $same = -not $have }
+                    else { $same = $have -and (Get-FileHash -LiteralPath $own -Algorithm SHA256).Hash.StartsWith($want.ToUpper()) }
+                    if (-not $same) { $fits = $false; break }
                     $sums += " $($a.Name)/$rel " + (Get-FileHash -LiteralPath $new -Algorithm SHA256).Hash
                 }
                 if (-not $fits) {
