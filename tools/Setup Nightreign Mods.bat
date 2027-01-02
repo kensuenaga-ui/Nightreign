@@ -30,7 +30,7 @@ exit /b
 
 $ErrorActionPreference = 'Stop'
 $IsWin = $env:OS -eq 'Windows_NT'
-$SetupVersion = '2027-01-02.3'
+$SetupVersion = '2027-01-02.4'
 try { $Host.UI.RawUI.WindowTitle = 'Nightreign Mod Setup' } catch {}
 
 function Say($msg, $color = 'Gray') { Write-Host $msg -ForegroundColor $color }
@@ -547,6 +547,8 @@ try {
     # ---- 5e. Triple or Nothing (group add-on, our own mod) ----------------------
     $rrHash = $null
     $addOns = @()
+    $fileMods = @()
+    $fileSkipped = @()
     if ($rrZip) {
         [System.IO.Compression.ZipFile]::ExtractToDirectory($rrZip.FullName, $rrStage)
         $rrDll = Get-ChildItem -LiteralPath $rrStage -Recurse -File | Where-Object { $_.Name -match '^(TripleOrNothing|RelicReroll)\.dll$' } | Select-Object -First 1
@@ -577,6 +579,46 @@ try {
                 Say "$($a.Name) added." Green
             }
         }
+        # It can also carry changed copies of MMV's own files: Files\Name\<path as in MMV\mod>. They go into their own
+        # folder and me3 loads them over MMV's, which stay untouched. basis.txt names the MMV files they were made from
+        # ("<start of SHA256> <path>", or "game <path>" for a game file that MMV has no copy of). If MMV has changed since, the copy would bring back an old file, so it is left out.
+        $fileSums = ''
+        $filesDir = Join-Path $rrDll.DirectoryName 'Files'
+        if (Test-Path -LiteralPath $filesDir) {
+            foreach ($a in Get-ChildItem -LiteralPath $filesDir -Directory | Where-Object { $_.Name -match '^[A-Za-z0-9]+$' } | Sort-Object Name) {
+                $basis = Join-Path $a.FullName 'basis.txt'
+                $lines = @()
+                if (Test-Path -LiteralPath $basis) { $lines = @(Get-Content -LiteralPath $basis | Where-Object { $_ -match '^([0-9a-fA-F]{16,64}|game) \S' }) }
+                if (-not $lines.Count) { Fail "The Triple or Nothing zip isn't right ($($a.Name)). Ask Ken to send it again." }
+                $fits = $true
+                $sums = ''
+                foreach ($line in $lines) {
+                    $want, $rel = $line.Trim() -split ' ', 2
+                    $new = Join-Path $a.FullName $rel
+                    if ($rel -match '\.\.|regulation\.bin' -or -not (Test-Path -LiteralPath $new)) { Fail "The Triple or Nothing zip isn't right ($($a.Name)). Ask Ken to send it again." }
+                    $own = Join-Path $modDir $rel
+                    $have = Test-Path -LiteralPath $own
+                    if ($want -eq 'game') { $same = -not $have }
+                    else { $same = $have -and (Get-FileHash -LiteralPath $own -Algorithm SHA256).Hash.StartsWith($want.ToUpper()) }
+                    if (-not $same) { $fits = $false; break }
+                    $sums += " $($a.Name)/$rel " + (Get-FileHash -LiteralPath $new -Algorithm SHA256).Hash
+                }
+                if (-not $fits) {
+                    $fileSkipped += $a.Name
+                    Say "$($a.Name) left out: it was made for another version of MMV." Yellow
+                    continue
+                }
+                foreach ($line in $lines) {
+                    $rel = ($line.Trim() -split ' ', 2)[1]
+                    $dest = Join-Path (Join-Path (Join-Path $mmvDir 'files') $a.Name) $rel
+                    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $dest) | Out-Null
+                    Copy-Item -LiteralPath (Join-Path $a.FullName $rel) -Destination $dest -Force
+                }
+                $fileMods += $a.Name
+                $fileSums += $sums
+                Say "$($a.Name) added." Green
+            }
+        }
         # Desktop icons. They live next to Setup, so they stay when MMV is replaced
         $icoFrom = Join-Path $rrDll.DirectoryName 'Icons'
         if (Test-Path -LiteralPath $icoFrom) {
@@ -586,9 +628,10 @@ try {
             } catch { Say 'The new desktop icons could not be copied. Everything else is fine.' Yellow }
         }
         # One code for everything in the zip, so one look tells us we match
-        if ($addOns.Count) {
+        if ($addOns.Count -or $fileMods.Count) {
             $sums = (Get-FileHash -LiteralPath (Join-Path $rrTarget 'RelicReroll.dll') -Algorithm SHA256).Hash
             foreach ($n in $addOns) { $sums += " $n " + (Get-FileHash -LiteralPath (Join-Path (Join-Path (Join-Path $mmvDir 'dll') $n) "$n.dll") -Algorithm SHA256).Hash }
+            $sums += $fileSums
             $sha = [System.Security.Cryptography.SHA256]::Create()
             $rrHash = ([BitConverter]::ToString($sha.ComputeHash([System.Text.Encoding]::ASCII.GetBytes($sums))) -replace '-', '').Substring(0, 6).ToLower()
         }
@@ -651,6 +694,7 @@ path = 'dll/RelicReroll/RelicReroll.dll'
 '@
     }
     foreach ($n in $addOns) { $toml += "`n`n[[natives]]`npath = 'dll/$n/$n.dll'" }
+    foreach ($n in $fileMods) { $toml += "`n`n[[packages]]`nid = `"$n`"`npath = 'files/$n'`nload_after = [{ id = `"MMV`", optional = false }]" }
     [System.IO.File]::WriteAllText((Join-Path $mmvDir $launchName), ($toml -replace "`r?`n", "`r`n"), (New-Object System.Text.UTF8Encoding($false)))
     # The way back, without running Setup: the same game without any of our own add-ons
     if ($rrZip) { [System.IO.File]::WriteAllText((Join-Path $mmvDir $plainName), ($plainToml -replace "`r?`n", "`r`n"), (New-Object System.Text.UTF8Encoding($false))) }
@@ -796,13 +840,14 @@ Invoke-Item -LiteralPath (Join-Path $here 'MMV_Seamless.me3')
         Write-Host "    Weapon scaling: $asLine"
     }
     if ($rrZip) { Write-Host "    Triple or Nothing: $($rrZip.BaseName)   [triple $rrHash]" }
-    if ($addOns.Count) { Write-Host "    Add-ons:       $($addOns -join ', ')" }
+    if ($addOns.Count -or $fileMods.Count) { Write-Host "    Add-ons:       $(($addOns + $fileMods) -join ', ')" }
     # Say it loudly when this isn't what the group plays
     $lack = @()
     if ($build -ne 'weapons') { $lack += 'MMV + Weapons' }
     if (-not $pvZip) { $lack += 'Some PoI Variations' }
     if (-not $csZip) { $lack += 'Chance Setter' }
     if (-not $rrZip) { $lack += 'Triple or Nothing' }
+    if ($fileSkipped.Count) { $lack += "$($fileSkipped -join ', ') (needs a new version from Ken)" }
     Write-Host ''
     if ($lack.Count) { Write-Host "  NOT the full group install. Missing: $($lack -join ', '). Save the zip to Downloads and run Setup again." -ForegroundColor Red }
     else { Write-Host '  This is the full group install.' -ForegroundColor Green }
